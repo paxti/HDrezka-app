@@ -61,7 +61,7 @@ import com.paxti.hdrezkaapp.views.adapters.CommentsRecyclerViewAdapter
 import com.paxti.hdrezkaapp.views.elements.CommentEditor
 import com.paxti.hdrezkaapp.views.tv.player.PlayerActivity
 import com.paxti.hdrezkaapp.views.viewsInterface.FilmView
-import com.github.aakira.expandablelayout.ExpandableLinearLayout
+import androidx.transition.TransitionManager
 import com.google.android.exoplayer2.metadata.icy.IcyHeaders
 import com.google.android.exoplayer2.util.Log
 import com.paxti.hdrezkaapp.db.BookmarkEntity
@@ -607,10 +607,11 @@ class FilmFragment : Fragment(), FilmView {
         for (sch in schedule) {
             // create season layout
             val layout: LinearLayout = layoutInflater.inflate(R.layout.inflate_schedule_layout, null) as LinearLayout
-            val expandedList: ExpandableLinearLayout = layout.findViewById(R.id.inflate_layout_list)
+            val expandedList: LinearLayout = layout.findViewById(R.id.inflate_layout_list)
             layout.findViewById<TextView>(R.id.inflate_layout_header).text = sch.first
             layout.findViewById<LinearLayout>(R.id.inflate_layout_button).setOnClickListener {
-                expandedList.toggle()
+                TransitionManager.beginDelayedTransition(scheduleLayout)
+                expandedList.visibility = if (expandedList.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             }
 
             // fill episodes layout
@@ -1065,11 +1066,12 @@ class FilmFragment : Fragment(), FilmView {
                         layoutInflater.inflate(R.layout.inflate_season_layout, null) as LinearLayout
                     }
 
-                    val expandedList: ExpandableLinearLayout = layout.findViewById(R.id.inflate_season_layout_list)
+                    val expandedList: LinearLayout = layout.findViewById(R.id.inflate_season_layout_list)
 
                     layout.findViewById<TextView>(R.id.inflate_season_layout_header).text = "Сезон ${season}"
                     layout.findViewById<LinearLayout>(R.id.inflate_season_layout_button).setOnClickListener {
-                        expandedList.toggle()
+                        TransitionManager.beginDelayedTransition(container)
+                        expandedList.visibility = if (expandedList.visibility == View.VISIBLE) View.GONE else View.VISIBLE
                     }
 
                     for (episode in episodes) {

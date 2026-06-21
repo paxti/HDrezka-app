@@ -7,6 +7,13 @@ apply plugin: 'com.google.firebase.crashlytics'
 
 apply plugin: 'kotlin-kapt'
 
+repositories {
+    google()
+    mavenCentral()
+    jcenter()
+    maven { url "https://jitpack.io" }
+}
+
 android {
     buildToolsVersion "30.0.3"
 
@@ -72,7 +79,7 @@ dependencies {
     implementation 'com.squareup.picasso:picasso:2.71828'
     implementation 'com.jsibbold:zoomage:1.3.1'
     implementation 'com.github.chivorns:smartmaterialspinner:1.5.0'
-    implementation 'com.github.aakira:expandable-layout:1.6.0@aar'
+    // implementation 'com.github.aakira:expandable-layout:1.6.0@aar'
     implementation 'de.hdodenhof:circleimageview:3.1.0'
     implementation 'com.intuit.ssp:ssp-android:1.0.6'
     implementation 'com.github.ome450901:SimpleRatingBar:1.5.1'

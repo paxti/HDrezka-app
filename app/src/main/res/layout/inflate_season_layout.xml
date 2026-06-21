@@ -36,13 +36,12 @@
         </RelativeLayout>
     </LinearLayout>
 
-    <com.github.aakira.expandablelayout.ExpandableLinearLayout
+    <LinearLayout
         android:id="@+id/inflate_season_layout_list"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        app:ael_duration="200"
-        app:ael_expanded="false">
+        android:visibility="gone">
 
-    </com.github.aakira.expandablelayout.ExpandableLinearLayout>
+    </LinearLayout>
 </LinearLayout>
