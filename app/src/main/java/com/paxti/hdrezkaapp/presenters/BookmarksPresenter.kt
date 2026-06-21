@@ -8,7 +8,6 @@ import com.paxti.hdrezkaapp.constants.BookmarkFilterType
 import com.paxti.hdrezkaapp.db.BookmarkEntity
 import com.paxti.hdrezkaapp.interfaces.IProgressState
 import com.paxti.hdrezkaapp.models.AppDatabase
-import com.paxti.hdrezkaapp.models.FilmModel
 import com.paxti.hdrezkaapp.objects.Film
 import com.paxti.hdrezkaapp.utils.ExceptionHelper.catchException
 import com.paxti.hdrezkaapp.utils.UrlUtils
@@ -107,15 +106,14 @@ class BookmarksPresenter(private val bookmarksView: BookmarksView, private val f
                             val fullUrl = UrlUtils.buildFullUrl(bookmarks[i].filmLInk)
                             val film = Film(fullUrl)
 
-                            // Also set the poster path using current provider
+                            // Populate basic data from BookmarkEntity to avoid network calls
+                            film.title = bookmarks[i].name
+                            film.subInfo = bookmarks[i].info
+                            film.additionalInfo = bookmarks[i].additionalInfo
                             film.posterPath = UrlUtils.buildFullPosterUrl(bookmarks[i].posterPath)
+                            film.hasMainData = true // Mark as having data to avoid further loading if not needed
 
-                            try {
-                                newFilms.add(FilmModel.getMainData(film))
-                            } catch (e: Exception) {
-                                // Log and skip this bookmark if it fails to load
-                                Log.e("BookmarksPresenter", "Failed to load bookmark: ${bookmarks[i].filmLInk}", e)
-                            }
+                            newFilms.add(film)
                         }
                     }
 

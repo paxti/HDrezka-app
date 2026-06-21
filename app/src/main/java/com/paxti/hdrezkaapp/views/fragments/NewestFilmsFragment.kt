@@ -74,7 +74,7 @@ class NewestFilmsFragment : Fragment(), NewestFilmsView, FilmListCallView {
                 3 -> R.id.sort_announce
                 4 -> R.id.sort_now
                 5 -> R.id.sort_fresh
-                else -> R.id.sort_last
+                else -> R.id.sort_new
             }
         )
         sortGroupView.setOnCheckedChangeListener { group, checkedId ->
@@ -87,11 +87,11 @@ class NewestFilmsFragment : Fragment(), NewestFilmsView, FilmListCallView {
                         R.id.sort_announce -> 3
                         R.id.sort_now -> 4
                         R.id.sort_fresh -> 5
-                        else -> 1
+                        else -> 0
                     }
                     newestFilmsPresenter.setFilter(AppliedFilter.SORT, pos)
                 } else {
-                    group.findViewById<RadioButton>(R.id.sort_last).isChecked = true
+                    group.findViewById<RadioButton>(R.id.sort_new).isChecked = true
                 }
             }
         }

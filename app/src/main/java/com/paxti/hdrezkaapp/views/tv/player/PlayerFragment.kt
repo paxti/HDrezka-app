@@ -13,8 +13,11 @@ import androidx.leanback.app.VideoSupportFragment
 import androidx.leanback.app.VideoSupportFragmentGlueHost
 import androidx.leanback.media.PlaybackGlue
 import com.paxti.hdrezkaapp.R
+import com.paxti.hdrezkaapp.db.WatchLaterEntity
+import com.paxti.hdrezkaapp.models.AppDatabase
 import com.paxti.hdrezkaapp.models.FilmModel
 import com.paxti.hdrezkaapp.objects.*
+import com.paxti.hdrezkaapp.utils.UrlUtils
 import com.paxti.hdrezkaapp.views.fragments.FilmFragment
 import com.paxti.hdrezkaapp.views.tv.player.seek.StoryboardSeekDataProvider
 import com.google.android.exoplayer2.C
@@ -39,6 +42,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.*
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.schedule
@@ -57,6 +62,8 @@ class PlayerFragment : VideoSupportFragment() {
     var selectedSubtitle: Int = 0
     var selectedQuality: Int = 0
     private var playbackPositionManager: PlaybackPositionManager? = null
+    private var historyTimer: Timer? = null
+    private var historyRecorded: Boolean = false
 
     /* Data elements */
     private var mFilm: Film? = null
@@ -227,6 +234,7 @@ class PlayerFragment : VideoSupportFragment() {
         hide()
 
         initAutoSave()
+        scheduleHistoryRecording()
 
         mStream?.let { play(it) }
     }
@@ -240,6 +248,7 @@ class PlayerFragment : VideoSupportFragment() {
             mPlayerAdapter = null
             mPlaybackActionListener = null
         }
+        cancelHistoryRecording()
     }
 
     private fun initAutoSave() {
@@ -352,11 +361,15 @@ class PlayerFragment : VideoSupportFragment() {
     fun skipToNext() {
         mPlaylist.next()?.let { play(it) }
         updateWatchLater()
+        historyRecorded = false
+        scheduleHistoryRecording()
     }
 
     fun skipToPrevious() {
         mPlaylist.previous()?.let { play(it) }
         updateWatchLater()
+        historyRecorded = false
+        scheduleHistoryRecording()
     }
 
     fun updateWatchLater() {
@@ -461,9 +474,61 @@ class PlayerFragment : VideoSupportFragment() {
     }
 
 
+    private fun scheduleHistoryRecording() {
+        if (historyRecorded) return
+        cancelHistoryRecording()
+        historyTimer = Timer("HistoryRecord", false).also {
+            it.schedule(RECORD_HISTORY_DELAY) {
+                GlobalScope.launch {
+                    withContext(Dispatchers.Main) {
+                        recordToHistory()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun cancelHistoryRecording() {
+        historyTimer?.cancel()
+        historyTimer = null
+    }
+
+    private fun recordToHistory() {
+        if (historyRecorded) return
+        val film = mFilm ?: return
+        val filmId = film.filmId ?: return
+        val filmLink = film.filmLink ?: return
+        val posterPath = film.posterPath ?: return
+        val name = film.origTitle ?: film.title ?: return
+        val ctx = context ?: return
+        val season = mTranslation?.selectedEpisode?.first
+        val episode = mTranslation?.selectedEpisode?.second
+        historyRecorded = true
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                val formatted = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+                val entity = WatchLaterEntity(
+                    id = filmId.toString(),
+                    date = formatted,
+                    filmLInk = UrlUtils.getRelativePathFromUrl(filmLink),
+                    name = name,
+                    info = film.subInfo,
+                    additionalInfo = film.additionalInfo,
+                    posterPath = UrlUtils.getRelativePosterPath(posterPath),
+                    lastSeason = season,
+                    lastEpisode = episode
+                )
+                AppDatabase.getDatabase(ctx).watchLaterDAO()?.insertWatchLater(entity)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     companion object {
         const val UPDATE_DELAY = 16
         const val SPEED_START_VALUE = 1.0f
         val SAVE_EVERY_5_MIN = TimeUnit.MINUTES.toMillis(5)
+        val RECORD_HISTORY_DELAY = TimeUnit.SECONDS.toMillis(30)
     }
 }

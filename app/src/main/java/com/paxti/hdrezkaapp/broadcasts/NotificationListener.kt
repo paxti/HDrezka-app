@@ -36,7 +36,7 @@ class NotificationListener : BroadcastReceiver() {
 
         val intent = Intent(context, NotificationListener::class.java)
         intent.putExtra("ID", id)
-        val pendingSwitchIntent = PendingIntent.getBroadcast(context, id, intent, 0)
+        val pendingSwitchIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE)
         expandedView.setOnClickPendingIntent(R.id.pausePlay, pendingSwitchIntent)
 
         val builder = NotificationCompat.Builder(context, "$id")

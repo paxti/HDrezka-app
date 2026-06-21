@@ -39,30 +39,49 @@ class WatchLaterRecyclerViewAdapter(private val context: Context, private val wa
             holder.layout.requestFocus()
         }
 
-        var glide = Glide.with(context).load(watchLaterItem.posterPath).fitCenter()
-        glide = glide.listener(object : RequestListener<Drawable> {
-            override fun onLoadFailed(p0: GlideException?, p1: Any?, p2: Target<Drawable>?, p3: Boolean): Boolean {
-                return false
-            }
-
-            override fun onResourceReady(p0: Drawable?, p1: Any?, p2: Target<Drawable>?, p3: DataSource?, p4: Boolean): Boolean {
-                GlobalScope.launch {
-                    withContext(Dispatchers.Main){
-                        holder.posterProgressBar.visibility = View.GONE
-                        holder.posterView.visibility = View.VISIBLE
+        if (watchLaterItem.posterPath.isNullOrEmpty()) {
+            holder.posterProgressBar.visibility = View.GONE
+            holder.posterView.visibility = View.VISIBLE
+            holder.posterView.setImageResource(R.drawable.nopersonphoto)
+        } else {
+            var glide = Glide.with(context).load(watchLaterItem.posterPath).fitCenter()
+            glide = glide.listener(object : RequestListener<Drawable> {
+                override fun onLoadFailed(p0: GlideException?, p1: Any?, p2: Target<Drawable>?, p3: Boolean): Boolean {
+                    GlobalScope.launch {
+                        withContext(Dispatchers.Main) {
+                            holder.posterProgressBar.visibility = View.GONE
+                            holder.posterView.visibility = View.VISIBLE
+                        }
                     }
+                    return false
                 }
-                return false
-            }
-        })
-        glide = glide.error (R.drawable.nopersonphoto) // TODO
-        glide = glide.override(Target.SIZE_ORIGINAL)
-        glide.into(holder.posterView)
-        glide.submit()
+
+                override fun onResourceReady(p0: Drawable?, p1: Any?, p2: Target<Drawable>?, p3: DataSource?, p4: Boolean): Boolean {
+                    GlobalScope.launch {
+                        withContext(Dispatchers.Main) {
+                            holder.posterProgressBar.visibility = View.GONE
+                            holder.posterView.visibility = View.VISIBLE
+                        }
+                    }
+                    return false
+                }
+            })
+            glide = glide.error(R.drawable.nopersonphoto) // TODO
+            glide = glide.override(Target.SIZE_ORIGINAL)
+            glide.into(holder.posterView)
+            glide.submit()
+        }
 
         holder.dateView.text = watchLaterItem.date
         holder.nameView.text = watchLaterItem.name
-        holder.infoView.text = watchLaterItem.additionalInfo
+
+        val season = watchLaterItem.lastSeason
+        val episode = watchLaterItem.lastEpisode
+        holder.infoView.text = if (!season.isNullOrEmpty() && !episode.isNullOrEmpty()) {
+            context.getString(R.string.watchLater_last_episode, season, episode)
+        } else {
+            watchLaterItem.additionalInfo
+        }
 
         holder.layout.setOnClickListener {
             // Extract film ID from the URL and build complete URL

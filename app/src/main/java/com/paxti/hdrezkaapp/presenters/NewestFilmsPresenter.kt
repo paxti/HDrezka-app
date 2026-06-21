@@ -18,9 +18,8 @@ class NewestFilmsPresenter(
     private var currentPage: Int = 1 // newest film page
 
     fun initFilms() {
-        SettingsData.defaultSort?.let {
-            appliedFilters[AppliedFilter.SORT] = NewestFilmsModel.SORTS[it]
-        }
+        val sortIndex = SettingsData.defaultSort ?: 0
+        appliedFilters[AppliedFilter.SORT] = NewestFilmsModel.SORTS[sortIndex]
         appliedFilters[AppliedFilter.TYPE] = NewestFilmsModel.TYPES[0]
         filmsListView.setFilms(filmsListPresenter.activeFilms)
         filmsListPresenter.getNextFilms()
