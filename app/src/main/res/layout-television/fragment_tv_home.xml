@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    tools:context="com.paxti.hdrezkaapp.views.tv.home.TvHomeFragment">
+
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/tv_home_split"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.52" />
+
+    <!-- Cinematic blurred backdrop of the selected hero item -->
+    <ImageView
+        android:id="@+id/tv_home_hero_backdrop"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/dark_background"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        app:layout_constraintBottom_toBottomOf="@id/tv_home_split"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/tv_home_hero_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/hero_scrim"
+        app:layout_constraintBottom_toBottomOf="@id/tv_home_hero_backdrop"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/tv_home_hero_backdrop" />
+
+    <TextView
+        android:id="@+id/tv_home_hero_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:shadowColor="@color/black"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="8"
+        android:textColor="@color/white"
+        android:textSize="@dimen/head_text"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toTopOf="@id/tv_home_hero_meta"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="600dp"
+        tools:text="Название фильма" />
+
+    <TextView
+        android:id="@+id/tv_home_hero_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="12dp"
+        android:shadowColor="@color/black"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="8"
+        android:textColor="@color/gray"
+        android:textSize="@dimen/normal_text"
+        app:layout_constraintBottom_toTopOf="@id/tv_home_hero_row"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:text="2024  •  США  •  Боевик" />
+
+    <androidx.leanback.widget.HorizontalGridView
+        android:id="@+id/tv_home_hero_row"
+        android:layout_width="0dp"
+        android:layout_height="200dp"
+        android:layout_marginBottom="10dp"
+        android:clipToPadding="false"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        app:layout_constraintBottom_toBottomOf="@id/tv_home_split"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Existing Leanback poster grid (full "Горячие новинки" feed) -->
+    <FrameLayout
+        android:id="@+id/tv_home_grid_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_home_split" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
