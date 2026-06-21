@@ -87,9 +87,8 @@ class FilmsListGridFragment : VerticalGridSupportFragment(), OnItemViewSelectedL
     }
 
     override fun setFilms(films: MutableList<Film>) {
-        for (film in films) {
-            mAdapter?.add(film)
-        }
+        // Batch insert so the grid lays out once instead of per item.
+        mAdapter?.addAll(mAdapter?.size() ?: 0, films)
         startEntranceTransition()
     }
 
