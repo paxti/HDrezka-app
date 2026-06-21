@@ -102,6 +102,8 @@
     <string name="choose_quality">Выбрать качество</string>
     <string name="translation">Озвучка</string>
     <string name="start_watching">Смотреть</string>
+    <string name="continue_watching">Продолжить S%1$s · E%2$s</string>
+    <string name="watchLater_last_episode">Сезон %1$s · Эпизод %2$s</string>
     <string name="download">Скачать</string>
     <string name="perm_write_hint">Без доступа к хранилищу файл не будет сохранен!</string>
     <string name="download_started">Скачивание начато</string>
@@ -197,7 +199,7 @@
     <string name="no_updates">Новых обновлений нету</string>
     <string name="wait">Идет загрузка…</string>
     <string name="newest_films_sort_default">Сортировка главного экрана</string>
-    <string name="new_films">Горячие новинки</string>
+    <string name="new_films">Новинки</string>
     <string name="app_version">Версия приложения</string>
     <string name="change_to_tv">ТВ версия</string>
     <string name="change_to_mobile">Мобильная версия</string>
@@ -220,7 +222,7 @@
     <string name="default_useragent">AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.91 Mobile Safari/537.36</string>
     <string name="useragent_hint">Возможность изменить поле useragent в запросе</string>
     <string name="useragent_title">Поле Useragent</string>
-    <string name="fresh">Новинки</string>
+    <string name="fresh">Последние поступления (Новинки)</string>
 </resources>
 
 

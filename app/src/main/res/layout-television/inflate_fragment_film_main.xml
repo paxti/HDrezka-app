@@ -28,6 +28,22 @@
             app:drawableStartCompat="@drawable/ic_baseline_play_arrow2_24" />
 
         <TextView
+            android:id="@+id/fragment_film_tv_continue_watching"
+            style="@style/app_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_margin="5dp"
+            android:drawablePadding="10dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:padding="5dp"
+            android:paddingStart="5dp"
+            android:paddingEnd="5dp"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_baseline_play_arrow2_24" />
+
+        <TextView
             android:id="@+id/fragment_film_btn_bookmark"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"

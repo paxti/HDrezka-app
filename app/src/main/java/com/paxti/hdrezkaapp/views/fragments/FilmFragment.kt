@@ -61,7 +61,7 @@ import com.paxti.hdrezkaapp.views.adapters.CommentsRecyclerViewAdapter
 import com.paxti.hdrezkaapp.views.elements.CommentEditor
 import com.paxti.hdrezkaapp.views.tv.player.PlayerActivity
 import com.paxti.hdrezkaapp.views.viewsInterface.FilmView
-import com.github.aakira.expandablelayout.ExpandableLinearLayout
+import androidx.transition.TransitionManager
 import com.google.android.exoplayer2.metadata.icy.IcyHeaders
 import com.google.android.exoplayer2.util.Log
 import com.paxti.hdrezkaapp.db.BookmarkEntity
@@ -180,6 +180,8 @@ class FilmFragment : Fragment(), FilmView {
         initDownloadBtn()
 
         initPlayer()
+
+        initContinueWatching()
 
         return currentView
     }
@@ -326,6 +328,7 @@ class FilmFragment : Fragment(), FilmView {
                            val relativeFilmLink = UrlUtils.getRelativePathFromUrl(film.filmLink!!)
                            val relativePosterPath = UrlUtils.getRelativePosterPath(film.posterPath!!)
 
+                           val existing = db.watchLaterDAO()?.getById(film.filmId.toString())
                            var filmToSave: WatchLaterEntity = WatchLaterEntity(
                                film.filmId.toString(),
                                formatted,
@@ -333,7 +336,9 @@ class FilmFragment : Fragment(), FilmView {
                                film.origTitle!!,
                                film.subInfo,
                                film.additionalInfo,
-                               relativePosterPath
+                               relativePosterPath,
+                               existing?.lastSeason,
+                               existing?.lastEpisode
                            )
                            db.watchLaterDAO()?.insertWatchLater(filmToSave)
                     }
@@ -363,6 +368,37 @@ class FilmFragment : Fragment(), FilmView {
 
             openPlayBtn.visibility = View.GONE
         }
+    }
+
+    private fun initContinueWatching() {
+        if (SettingsData.deviceType != DeviceType.TV) return
+        val continueBtn = currentView.findViewById<TextView>(R.id.fragment_film_tv_continue_watching) ?: return
+        val filmId = filmPresenter.film.filmId?.toString() ?: return
+
+        GlobalScope.launch(IO) {
+            val entry = db.watchLaterDAO()?.getById(filmId)
+            val season = entry?.lastSeason
+            val episode = entry?.lastEpisode
+            if (season.isNullOrEmpty() || episode.isNullOrEmpty()) return@launch
+
+            withContext(Dispatchers.Main) {
+                continueBtn.text = getString(R.string.continue_watching, season, episode)
+                continueBtn.visibility = View.VISIBLE
+                continueBtn.setOnClickListener { continueWatching(season, episode) }
+                Highlighter.highlightButton(continueBtn, requireContext())
+                continueBtn.requestFocus()
+            }
+        }
+    }
+
+    private fun continueWatching(season: String, episode: String) {
+        val translations = filmPresenter.film.translations
+        if (translations.isNullOrEmpty()) {
+            Toast.makeText(requireContext(), getString(R.string.error_empty), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val translation = translations.firstOrNull { it.id == filmPresenter.film.lastVoiceId } ?: translations[0]
+        filmPresenter.getAndOpenEpisodeStream(translation, season, episode, false)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -607,10 +643,11 @@ class FilmFragment : Fragment(), FilmView {
         for (sch in schedule) {
             // create season layout
             val layout: LinearLayout = layoutInflater.inflate(R.layout.inflate_schedule_layout, null) as LinearLayout
-            val expandedList: ExpandableLinearLayout = layout.findViewById(R.id.inflate_layout_list)
+            val expandedList: LinearLayout = layout.findViewById(R.id.inflate_layout_list)
             layout.findViewById<TextView>(R.id.inflate_layout_header).text = sch.first
             layout.findViewById<LinearLayout>(R.id.inflate_layout_button).setOnClickListener {
-                expandedList.toggle()
+                TransitionManager.beginDelayedTransition(scheduleLayout)
+                expandedList.visibility = if (expandedList.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             }
 
             // fill episodes layout
@@ -1065,11 +1102,12 @@ class FilmFragment : Fragment(), FilmView {
                         layoutInflater.inflate(R.layout.inflate_season_layout, null) as LinearLayout
                     }
 
-                    val expandedList: ExpandableLinearLayout = layout.findViewById(R.id.inflate_season_layout_list)
+                    val expandedList: LinearLayout = layout.findViewById(R.id.inflate_season_layout_list)
 
                     layout.findViewById<TextView>(R.id.inflate_season_layout_header).text = "Сезон ${season}"
                     layout.findViewById<LinearLayout>(R.id.inflate_season_layout_button).setOnClickListener {
-                        expandedList.toggle()
+                        TransitionManager.beginDelayedTransition(container)
+                        expandedList.visibility = if (expandedList.visibility == View.VISIBLE) View.GONE else View.VISIBLE
                     }
 
                     for (episode in episodes) {
@@ -1232,6 +1270,44 @@ class FilmFragment : Fragment(), FilmView {
             } else {
                 if (UserData.isLoggedIn == true) {
                     filmPresenter.updateWatchLater(translation)
+                }
+
+                // Automatically update bookmark if this is a series
+                if (translation.selectedEpisode != null) {
+                    val season = translation.selectedEpisode!!.first
+                    val episode = translation.selectedEpisode!!.second
+                    val episodeInfo = "S${season} E${episode}"
+
+                    CoroutineScope(IO).launch {
+                        val isBookmarked = db.bookmarkDAO()?.isInList(filmPresenter.film.filmId.toString()) ?: false
+                        if (isBookmarked) {
+                            val current = LocalDateTime.now()
+                            val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+                            val formatted = current.format(formatter)
+
+                            val relativeFilmLink = UrlUtils.getRelativePathFromUrl(filmPresenter.film.filmLink!!)
+                            val relativePosterPath = UrlUtils.getRelativePosterPath(filmPresenter.film.posterPath!!)
+
+                            val updatedBookmark = BookmarkEntity(
+                                filmPresenter.film.filmId.toString(),
+                                "test",
+                                1,
+                                formatted,
+                                relativeFilmLink,
+                                filmPresenter.film.origTitle ?: filmPresenter.film.title ?: "",
+                                episodeInfo, // Store current episode info
+                                filmPresenter.film.additionalInfo,
+                                relativePosterPath,
+                                false
+                            )
+                            db.bookmarkDAO()?.insert(updatedBookmark)
+
+                            withContext(Dispatchers.Main) {
+                                // Optional: notify user or update UI if needed
+                                (requireActivity() as? MainActivity)?.redrawPage(UpdateItem.BOOKMARKS_FILMS_CHANGED)
+                            }
+                        }
+                    }
                 }
 
                 if (SettingsData.isPlayer == false && SettingsData.deviceType == DeviceType.TV) {

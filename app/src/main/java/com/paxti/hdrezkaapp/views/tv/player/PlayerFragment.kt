@@ -2,6 +2,7 @@ package com.paxti.hdrezkaapp.views.tv.player
 
 import android.annotation.TargetApi
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,8 +13,11 @@ import androidx.leanback.app.VideoSupportFragment
 import androidx.leanback.app.VideoSupportFragmentGlueHost
 import androidx.leanback.media.PlaybackGlue
 import com.paxti.hdrezkaapp.R
+import com.paxti.hdrezkaapp.db.WatchLaterEntity
+import com.paxti.hdrezkaapp.models.AppDatabase
 import com.paxti.hdrezkaapp.models.FilmModel
 import com.paxti.hdrezkaapp.objects.*
+import com.paxti.hdrezkaapp.utils.UrlUtils
 import com.paxti.hdrezkaapp.views.fragments.FilmFragment
 import com.paxti.hdrezkaapp.views.tv.player.seek.StoryboardSeekDataProvider
 import com.google.android.exoplayer2.C
@@ -26,8 +30,10 @@ import com.google.android.exoplayer2.source.MediaSource
 import com.google.android.exoplayer2.source.MergingMediaSource
 import com.google.android.exoplayer2.source.ProgressiveMediaSource
 import com.google.android.exoplayer2.source.SingleSampleMediaSource
+import com.google.android.exoplayer2.text.Cue.TEXT_SIZE_TYPE_ABSOLUTE
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector
 import com.google.android.exoplayer2.trackselection.TrackSelector
+import com.google.android.exoplayer2.ui.CaptionStyleCompat
 import com.google.android.exoplayer2.ui.SubtitleView
 import com.google.android.exoplayer2.upstream.DefaultDataSourceFactory
 import com.google.android.exoplayer2.util.MimeTypes
@@ -36,6 +42,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.*
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.schedule
@@ -54,6 +62,8 @@ class PlayerFragment : VideoSupportFragment() {
     var selectedSubtitle: Int = 0
     var selectedQuality: Int = 0
     private var playbackPositionManager: PlaybackPositionManager? = null
+    private var historyTimer: Timer? = null
+    private var historyRecorded: Boolean = false
 
     /* Data elements */
     private var mFilm: Film? = null
@@ -176,11 +186,11 @@ class PlayerFragment : VideoSupportFragment() {
         mTrackSelector = DefaultTrackSelector(requireContext())
         mPlayer = SimpleExoPlayer.Builder(requireContext(), renderFactory).setTrackSelector(mTrackSelector as DefaultTrackSelector).build()
 
-        mSubtitles = requireActivity().findViewById(R.id.leanback_subtitles)
+        mSubtitles = view?.findViewById(R.id.leanback_subtitles)
         val textComponent = mPlayer?.textComponent
         if (textComponent != null && mSubtitles != null) {
             mSubtitles?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * mSubtitleSize / 100.0f)
-/*            mSubtitles?.setApplyEmbeddedFontSizes(false)
+            mSubtitles?.setApplyEmbeddedFontSizes(false)
             mSubtitles?.setApplyEmbeddedStyles(false)
             mSubtitles?.setFixedTextSize(TEXT_SIZE_TYPE_ABSOLUTE, 30F)
             mSubtitles?.setBottomPaddingFraction(.1F)
@@ -188,7 +198,7 @@ class PlayerFragment : VideoSupportFragment() {
             val style = CaptionStyleCompat(
                 Color.WHITE, Color.GRAY, Color.TRANSPARENT,
                 CaptionStyleCompat.EDGE_TYPE_NONE, Color.TRANSPARENT, null)
-            mSubtitles?.setStyle(style)*/
+            mSubtitles?.setStyle(style)
             textComponent.addTextOutput(mSubtitles!!)
         }
 
@@ -224,6 +234,7 @@ class PlayerFragment : VideoSupportFragment() {
         hide()
 
         initAutoSave()
+        scheduleHistoryRecording()
 
         mStream?.let { play(it) }
     }
@@ -237,6 +248,7 @@ class PlayerFragment : VideoSupportFragment() {
             mPlayerAdapter = null
             mPlaybackActionListener = null
         }
+        cancelHistoryRecording()
     }
 
     private fun initAutoSave() {
@@ -292,7 +304,8 @@ class PlayerFragment : VideoSupportFragment() {
     private fun play(stream: Stream) {
         mPlayerGlue?.title = title
         mPlayerGlue?.subtitle = getDescription()
-        prepareMediaForPlaying(stream.url, mTranslation?.subtitles?.get(selectedSubtitle)?.url, true)
+        val subtitleUrl = if (selectedSubtitle >= 0) mTranslation?.subtitles?.getOrNull(selectedSubtitle)?.url else null
+        prepareMediaForPlaying(stream.url, subtitleUrl, true)
         mPlayerGlue?.play()
     }
 
@@ -309,7 +322,8 @@ class PlayerFragment : VideoSupportFragment() {
                         mStream = stream
                         mTranslation?.selectedEpisode = Pair(playlistItem.season, playlistItem.episode)
                         mPlayerGlue?.seekProvider = StoryboardSeekDataProvider(mTranslation!!, requireContext())
-                        prepareMediaForPlaying(stream.url, mTranslation?.subtitles?.get(selectedSubtitle)?.url, true)
+                        val subtitleUrl = if (selectedSubtitle >= 0) mTranslation?.subtitles?.getOrNull(selectedSubtitle)?.url else null
+                        prepareMediaForPlaying(stream.url, subtitleUrl, true)
                         mPlayerGlue?.play()
                         break
                     }
@@ -328,7 +342,8 @@ class PlayerFragment : VideoSupportFragment() {
 
         if (subtitleUri != null && subtitleUri.isNotEmpty()) {
             // create subtitle text format
-            val textFormat = Format.Builder().setSampleMimeType(MimeTypes.TEXT_VTT).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
+            val mimeType = if (subtitleUri.contains(".vtt")) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP
+            val textFormat = Format.Builder().setSampleMimeType(mimeType).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
 
             // create the subtitle source
             val subtitleSource = SingleSampleMediaSource
@@ -346,11 +361,15 @@ class PlayerFragment : VideoSupportFragment() {
     fun skipToNext() {
         mPlaylist.next()?.let { play(it) }
         updateWatchLater()
+        historyRecorded = false
+        scheduleHistoryRecording()
     }
 
     fun skipToPrevious() {
         mPlaylist.previous()?.let { play(it) }
         updateWatchLater()
+        historyRecorded = false
+        scheduleHistoryRecording()
     }
 
     fun updateWatchLater() {
@@ -455,9 +474,61 @@ class PlayerFragment : VideoSupportFragment() {
     }
 
 
+    private fun scheduleHistoryRecording() {
+        if (historyRecorded) return
+        cancelHistoryRecording()
+        historyTimer = Timer("HistoryRecord", false).also {
+            it.schedule(RECORD_HISTORY_DELAY) {
+                GlobalScope.launch {
+                    withContext(Dispatchers.Main) {
+                        recordToHistory()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun cancelHistoryRecording() {
+        historyTimer?.cancel()
+        historyTimer = null
+    }
+
+    private fun recordToHistory() {
+        if (historyRecorded) return
+        val film = mFilm ?: return
+        val filmId = film.filmId ?: return
+        val filmLink = film.filmLink ?: return
+        val posterPath = film.posterPath ?: return
+        val name = film.origTitle ?: film.title ?: return
+        val ctx = context ?: return
+        val season = mTranslation?.selectedEpisode?.first
+        val episode = mTranslation?.selectedEpisode?.second
+        historyRecorded = true
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                val formatted = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+                val entity = WatchLaterEntity(
+                    id = filmId.toString(),
+                    date = formatted,
+                    filmLInk = UrlUtils.getRelativePathFromUrl(filmLink),
+                    name = name,
+                    info = film.subInfo,
+                    additionalInfo = film.additionalInfo,
+                    posterPath = UrlUtils.getRelativePosterPath(posterPath),
+                    lastSeason = season,
+                    lastEpisode = episode
+                )
+                AppDatabase.getDatabase(ctx).watchLaterDAO()?.insertWatchLater(entity)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     companion object {
         const val UPDATE_DELAY = 16
         const val SPEED_START_VALUE = 1.0f
         val SAVE_EVERY_5_MIN = TimeUnit.MINUTES.toMillis(5)
+        val RECORD_HISTORY_DELAY = TimeUnit.SECONDS.toMillis(30)
     }
 }

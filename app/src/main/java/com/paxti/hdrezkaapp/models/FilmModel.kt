@@ -642,17 +642,19 @@ object FilmModel {
 
         if (streams != null && streams.isNotEmpty()) {
             val decodedStreams = decodeUrl(streams)
-            val split: Array<String> = decodedStreams.split(",")?.toTypedArray()
+            val split: Array<String>? = decodedStreams.split(",")?.toTypedArray()
 
-            for (str in split) {
-                try {
-                    if (str.contains(" or ")) {
-                        parsedStreams.add(Stream(str.split(" or ").toTypedArray()[1], str.substring(1, str.indexOf("]"))))
-                    } else {
-                        parsedStreams.add(Stream(str.substring(str.indexOf("]") + 1), str.substring(1, str.indexOf("]"))))
+            if (split != null) {
+                for (str in split) {
+                    try {
+                        if (str.contains(" or ")) {
+                            parsedStreams.add(Stream(str.split(" or ").toTypedArray()[1], str.substring(1, str.indexOf("]"))))
+                        } else {
+                            parsedStreams.add(Stream(str.substring(str.indexOf("]") + 1), str.substring(1, str.indexOf("]"))))
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
                     }
-                } catch (e: Exception) {
-                    e.printStackTrace()
                 }
             }
         }
@@ -762,14 +764,24 @@ object FilmModel {
 
             val split: Array<String> = subtitles.split(",").toTypedArray()
             for (str in split) {
-                if (str.contains(" or ")) {
-                    parsedSubtitles.add(Subtitle(str.split(" or ").toTypedArray()[1], str.substring(1, str.indexOf("]"))))
-                } else {
-                    parsedSubtitles.add(Subtitle(str.substring(str.indexOf("]") + 1), str.substring(1, str.indexOf("]"))))
+                val labelEndIndex = str.indexOf("]")
+                if (labelEndIndex != -1) {
+                    val label = str.substring(1, labelEndIndex)
+                    val urlsPart = str.substring(labelEndIndex + 1)
+                    val urls = urlsPart.split(" or ").toTypedArray()
+
+                    var selectedUrl = urls[0]
+                    for (url in urls) {
+                        if (url.contains(".vtt")) {
+                            selectedUrl = url
+                            break
+                        }
+                    }
+                    parsedSubtitles.add(Subtitle(selectedUrl.trim(), label))
                 }
             }
 
-            return parsedSubtitles
+            return if (parsedSubtitles.isEmpty()) null else parsedSubtitles
         } else {
             return null
         }

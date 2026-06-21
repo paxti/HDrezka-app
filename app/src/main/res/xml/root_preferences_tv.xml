@@ -38,7 +38,7 @@
             app:useSimpleSummaryProvider="true" />
 
         <ListPreference
-            app:defaultValue="1"
+            app:defaultValue="0"
             app:entries="@array/sorts"
             app:entryValues="@array/sortsIds"
             app:key="defaultSort"

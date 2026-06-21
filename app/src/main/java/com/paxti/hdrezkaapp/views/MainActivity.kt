@@ -107,6 +107,9 @@ class MainActivity : AppCompatActivity(), OnFragmentInteractionListener, IConnec
         super.onCreate(savedInstanceState)
         this.savedInstanceState = savedInstanceState
 
+        java.security.Security.setProperty("networkaddress.cache.ttl", "60")
+        java.security.Security.setProperty("networkaddress.cache.negative.ttl", "0")
+
         requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
             if (isGranted) {
                 // Permission is granted. Continue the action or workflow in your

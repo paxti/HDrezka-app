@@ -9,7 +9,7 @@ import com.paxti.hdrezkaapp.db.BookmarksDAO
 import com.paxti.hdrezkaapp.db.WatchLaterDAO
 import com.paxti.hdrezkaapp.db.WatchLaterEntity
 
-@Database(entities = [WatchLaterEntity::class, BookmarkEntity::class], version = 1)
+@Database(entities = [WatchLaterEntity::class, BookmarkEntity::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun watchLaterDAO(): WatchLaterDAO?
     abstract fun bookmarkDAO(): BookmarksDAO?
@@ -20,6 +20,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun getDatabase(context: Context): AppDatabase {
             if (INSTANCE === null) {
                 INSTANCE = Room.databaseBuilder(context.getApplicationContext(), AppDatabase::class.java, "local_db_1")
+                    .fallbackToDestructiveMigration()
                     .build()
             }
             return INSTANCE!!

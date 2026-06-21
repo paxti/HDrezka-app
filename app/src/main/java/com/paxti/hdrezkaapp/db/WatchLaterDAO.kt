@@ -10,6 +10,9 @@ interface WatchLaterDAO {
     @Query("SELECT * FROM watchLaterEntity ORDER BY date DESC")
     fun getAll(): List<WatchLaterEntity>
 
+    @Query("SELECT * FROM watchLaterEntity WHERE id = :id LIMIT 1")
+    fun getById(id: String): WatchLaterEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertWatchLater(vararg users: WatchLaterEntity)
 

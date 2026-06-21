@@ -6,7 +6,9 @@ data class WatchLater(
     val filmLInk: String,
     val name: String,
     val info: String?,
-    val additionalInfo: String
+    val additionalInfo: String,
+    val lastSeason: String? = null,
+    val lastEpisode: String? = null
 ) {
     var posterPath: String? = null
 }

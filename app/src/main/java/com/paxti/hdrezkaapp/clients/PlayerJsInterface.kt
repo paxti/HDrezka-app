@@ -36,7 +36,7 @@ class PlayerJsInterface(val mContext: Context) {
 
         val intent = Intent(mContext, NotificationListener::class.java)
         intent.putExtra("ID", id)
-        val pendingSwitchIntent = PendingIntent.getBroadcast(mContext, id, intent, 0)
+        val pendingSwitchIntent = PendingIntent.getBroadcast(mContext, id, intent, PendingIntent.FLAG_IMMUTABLE)
         expandedView.setOnClickPendingIntent(R.id.pausePlay, pendingSwitchIntent)
 
         val builder = NotificationCompat.Builder(mContext, "$id")

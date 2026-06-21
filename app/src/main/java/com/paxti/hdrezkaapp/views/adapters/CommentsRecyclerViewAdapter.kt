@@ -75,26 +75,38 @@ class CommentsRecyclerViewAdapter(
         // set header
         holder.infoView.text = "${comment.nickname}, ${comment.date}"
 
-        var glide = Glide.with(context).load(comment.avatarPath).fitCenter()
-        glide = glide.listener(object : RequestListener<Drawable> {
-            override fun onLoadFailed(p0: GlideException?, p1: Any?, p2: com.bumptech.glide.request.target.Target<Drawable>?, p3: Boolean): Boolean {
-                return false
-            }
-
-            override fun onResourceReady(p0: Drawable?, p1: Any?, p2: com.bumptech.glide.request.target.Target<Drawable>?, p3: DataSource?, p4: Boolean): Boolean {
-                GlobalScope.launch {
-                    withContext(Dispatchers.Main){
-                        holder.avatarProgressBar.visibility = View.GONE
-                        holder.avatarView.visibility = View.VISIBLE
+        if (comment.avatarPath.isNullOrEmpty()) {
+            holder.avatarProgressBar.visibility = View.GONE
+            holder.avatarView.visibility = View.VISIBLE
+            holder.avatarView.setImageResource(R.drawable.no_avatar)
+        } else {
+            var glide = Glide.with(context).load(comment.avatarPath).fitCenter()
+            glide = glide.listener(object : RequestListener<Drawable> {
+                override fun onLoadFailed(p0: GlideException?, p1: Any?, p2: com.bumptech.glide.request.target.Target<Drawable>?, p3: Boolean): Boolean {
+                    GlobalScope.launch {
+                        withContext(Dispatchers.Main) {
+                            holder.avatarProgressBar.visibility = View.GONE
+                            holder.avatarView.visibility = View.VISIBLE
+                        }
                     }
+                    return false
                 }
-                return false
-            }
-        })
-        glide = glide.error (R.drawable.no_avatar) // TODO
-        glide = glide.override(Target.SIZE_ORIGINAL)
-        glide.into(holder.avatarView)
-        glide.submit()
+
+                override fun onResourceReady(p0: Drawable?, p1: Any?, p2: com.bumptech.glide.request.target.Target<Drawable>?, p3: DataSource?, p4: Boolean): Boolean {
+                    GlobalScope.launch {
+                        withContext(Dispatchers.Main) {
+                            holder.avatarProgressBar.visibility = View.GONE
+                            holder.avatarView.visibility = View.VISIBLE
+                        }
+                    }
+                    return false
+                }
+            })
+            glide = glide.error(R.drawable.no_avatar) // TODO
+            glide = glide.override(Target.SIZE_ORIGINAL)
+            glide.into(holder.avatarView)
+            glide.submit()
+        }
 
 
 

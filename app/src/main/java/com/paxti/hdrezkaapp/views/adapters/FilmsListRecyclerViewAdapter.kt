@@ -59,30 +59,42 @@ class FilmsListRecyclerViewAdapter(private val films: MutableList<Film>, private
 
         val film = films[position]
 
-        var glide = Glide.with(holder.context).load(film.posterPath).fitCenter()
-        if (film.subInfo?.contains(FilmModel.AWAITING_TEXT) == true) {
-            glide = glide.transform(ColorFilterTransformation(R.color.black))
-        }
-
-        glide = glide.listener(object : RequestListener<Drawable> {
-            override fun onLoadFailed(p0: GlideException?, p1: Any?, p2: Target<Drawable>?, p3: Boolean): Boolean {
-                return false
+        if (film.posterPath.isNullOrEmpty()) {
+            holder.progressView.visibility = View.GONE
+            holder.posterLayoutView.visibility = View.VISIBLE
+            holder.filmPoster.setImageResource(R.drawable.nopersonphoto)
+        } else {
+            var glide = Glide.with(holder.context).load(film.posterPath).fitCenter()
+            if (film.subInfo?.contains(FilmModel.AWAITING_TEXT) == true) {
+                glide = glide.transform(ColorFilterTransformation(R.color.black))
             }
 
-            override fun onResourceReady(p0: Drawable?, p1: Any?, p2: Target<Drawable>?, p3: DataSource?, p4: Boolean): Boolean {
-                GlobalScope.launch {
-                    withContext(Dispatchers.Main) {
-                        holder.progressView.visibility = View.GONE
-                        holder.posterLayoutView.visibility = View.VISIBLE
+            glide = glide.listener(object : RequestListener<Drawable> {
+                override fun onLoadFailed(p0: GlideException?, p1: Any?, p2: Target<Drawable>?, p3: Boolean): Boolean {
+                    GlobalScope.launch {
+                        withContext(Dispatchers.Main) {
+                            holder.progressView.visibility = View.GONE
+                            holder.posterLayoutView.visibility = View.VISIBLE
+                        }
                     }
+                    return false
                 }
-                return false
-            }
-        })
-        glide = glide.error(R.drawable.nopersonphoto) // TODO
-        glide = glide.override(Target.SIZE_ORIGINAL)
-        glide.into(holder.filmPoster)
-        glide.submit()
+
+                override fun onResourceReady(p0: Drawable?, p1: Any?, p2: Target<Drawable>?, p3: DataSource?, p4: Boolean): Boolean {
+                    GlobalScope.launch {
+                        withContext(Dispatchers.Main) {
+                            holder.progressView.visibility = View.GONE
+                            holder.posterLayoutView.visibility = View.VISIBLE
+                        }
+                    }
+                    return false
+                }
+            })
+            glide = glide.error(R.drawable.nopersonphoto) // TODO
+            glide = glide.override(Target.SIZE_ORIGINAL)
+            glide.into(holder.filmPoster)
+            glide.submit()
+        }
 
         holder.titleView.text = film.title
 
