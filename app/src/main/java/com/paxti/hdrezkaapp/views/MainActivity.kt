@@ -49,6 +49,7 @@ import com.paxti.hdrezkaapp.utils.DialogManager
 import com.paxti.hdrezkaapp.utils.FragmentOpener
 import com.paxti.hdrezkaapp.views.fragments.*
 import com.paxti.hdrezkaapp.views.tv.NavigationMenu
+import com.paxti.hdrezkaapp.views.tv.home.TvHomeFragment
 import com.paxti.hdrezkaapp.views.tv.interfaces.FragmentChangeListener
 import com.paxti.hdrezkaapp.views.tv.interfaces.NavigationStateListener
 import com.google.firebase.FirebaseApp
@@ -198,12 +199,12 @@ class MainActivity : AppCompatActivity(), OnFragmentInteractionListener, IConnec
 
                 SettingsData.mainScreen?.let {
                     mainFragment = when (it) {
-                        0 -> NewestFilmsFragment()
+                        0 -> TvHomeFragment()
                         1 -> CategoriesFragment()
                         2 -> SearchFragment()
                         3 -> BookmarksFragment()
                         4 -> WatchLaterFragment()
-                        else -> NewestFilmsFragment()
+                        else -> TvHomeFragment()
                     }
                 }
 
@@ -423,7 +424,7 @@ class MainActivity : AppCompatActivity(), OnFragmentInteractionListener, IConnec
 
         when (fragmentName) {
             NavigationMenuTabs.nav_menu_newest -> {
-                fragmentTo = NewestFilmsFragment()
+                fragmentTo = TvHomeFragment()
             }
             NavigationMenuTabs.nav_menu_categories -> {
                 fragmentTo = CategoriesFragment()
