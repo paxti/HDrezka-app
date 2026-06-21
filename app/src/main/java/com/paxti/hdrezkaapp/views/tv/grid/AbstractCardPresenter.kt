@@ -31,7 +31,7 @@ abstract class AbstractCardPresenter<T : BaseCardView?>
         onUnbindViewHolder(viewHolder.view as T)
     }
 
-    fun onUnbindViewHolder(cardView: T) {
+    open fun onUnbindViewHolder(cardView: T) {
         // Nothing to clean up. Override if necessary.
     }
 

@@ -3,6 +3,7 @@ package com.paxti.hdrezkaapp.views.tv.grid
 import android.content.Context
 import android.view.ContextThemeWrapper
 import androidx.leanback.widget.ImageCardView
+import com.bumptech.glide.Glide
 import com.paxti.hdrezkaapp.R
 import com.paxti.hdrezkaapp.objects.Film
 
@@ -33,17 +34,21 @@ open class ImageCardViewPresenter @JvmOverloads constructor(context: Context?, c
             cardView?.contentText = film.description
         }
 
-        cardView?.setMainImageDimensions(400, 500)
-        /* if (card.getLocalImageResourceName() != null) {
-             val resourceId: Int = getContext().getResources()
-                 .getIdentifier(
-                     card.getLocalImageResourceName(),
-                     "drawable", getContext().getPackageName()
-                 )
-             Glide.with(getContext())
-                 .asBitmap()
-                 .load(resourceId)
-                 .into(cardView.getMainImageView())
-         }*/
+        cardView?.setMainImageDimensions(CARD_WIDTH, CARD_HEIGHT)
+    }
+
+    override fun onUnbindViewHolder(cardView: ImageCardView?) {
+        // Cancel any in-flight image load and release the bitmap so recycled cards
+        // don't keep stale posters or leak memory while scrolling on TV.
+        cardView?.let {
+            Glide.with(context).clear(it.mainImageView)
+            it.mainImage = null
+            it.badgeImage = null
+        }
+    }
+
+    companion object {
+        const val CARD_WIDTH = 400
+        const val CARD_HEIGHT = 500
     }
 }

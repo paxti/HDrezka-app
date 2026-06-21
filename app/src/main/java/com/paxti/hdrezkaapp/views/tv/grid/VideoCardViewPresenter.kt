@@ -15,8 +15,9 @@ class VideoCardViewPresenter(context: Context?, cardThemeResId: Int) : ImageCard
         if (film != null) {
             if (cardView != null) {
                 Glide.with(context)
-                    .asBitmap()
                     .load(film.posterPath)
+                    .override(CARD_WIDTH, CARD_HEIGHT)
+                    .centerCrop()
                     .into(cardView.mainImageView)
             }
         }
