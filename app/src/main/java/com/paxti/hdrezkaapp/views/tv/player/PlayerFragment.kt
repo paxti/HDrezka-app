@@ -2,6 +2,7 @@ package com.paxti.hdrezkaapp.views.tv.player
 
 import android.annotation.TargetApi
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -26,8 +27,10 @@ import com.google.android.exoplayer2.source.MediaSource
 import com.google.android.exoplayer2.source.MergingMediaSource
 import com.google.android.exoplayer2.source.ProgressiveMediaSource
 import com.google.android.exoplayer2.source.SingleSampleMediaSource
+import com.google.android.exoplayer2.text.Cue.TEXT_SIZE_TYPE_ABSOLUTE
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector
 import com.google.android.exoplayer2.trackselection.TrackSelector
+import com.google.android.exoplayer2.ui.CaptionStyleCompat
 import com.google.android.exoplayer2.ui.SubtitleView
 import com.google.android.exoplayer2.upstream.DefaultDataSourceFactory
 import com.google.android.exoplayer2.util.MimeTypes
@@ -176,11 +179,11 @@ class PlayerFragment : VideoSupportFragment() {
         mTrackSelector = DefaultTrackSelector(requireContext())
         mPlayer = SimpleExoPlayer.Builder(requireContext(), renderFactory).setTrackSelector(mTrackSelector as DefaultTrackSelector).build()
 
-        mSubtitles = requireActivity().findViewById(R.id.leanback_subtitles)
+        mSubtitles = view?.findViewById(R.id.leanback_subtitles)
         val textComponent = mPlayer?.textComponent
         if (textComponent != null && mSubtitles != null) {
             mSubtitles?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * mSubtitleSize / 100.0f)
-/*            mSubtitles?.setApplyEmbeddedFontSizes(false)
+            mSubtitles?.setApplyEmbeddedFontSizes(false)
             mSubtitles?.setApplyEmbeddedStyles(false)
             mSubtitles?.setFixedTextSize(TEXT_SIZE_TYPE_ABSOLUTE, 30F)
             mSubtitles?.setBottomPaddingFraction(.1F)
@@ -188,7 +191,7 @@ class PlayerFragment : VideoSupportFragment() {
             val style = CaptionStyleCompat(
                 Color.WHITE, Color.GRAY, Color.TRANSPARENT,
                 CaptionStyleCompat.EDGE_TYPE_NONE, Color.TRANSPARENT, null)
-            mSubtitles?.setStyle(style)*/
+            mSubtitles?.setStyle(style)
             textComponent.addTextOutput(mSubtitles!!)
         }
 
@@ -292,7 +295,8 @@ class PlayerFragment : VideoSupportFragment() {
     private fun play(stream: Stream) {
         mPlayerGlue?.title = title
         mPlayerGlue?.subtitle = getDescription()
-        prepareMediaForPlaying(stream.url, mTranslation?.subtitles?.get(selectedSubtitle)?.url, true)
+        val subtitleUrl = if (selectedSubtitle >= 0) mTranslation?.subtitles?.getOrNull(selectedSubtitle)?.url else null
+        prepareMediaForPlaying(stream.url, subtitleUrl, true)
         mPlayerGlue?.play()
     }
 
@@ -309,7 +313,8 @@ class PlayerFragment : VideoSupportFragment() {
                         mStream = stream
                         mTranslation?.selectedEpisode = Pair(playlistItem.season, playlistItem.episode)
                         mPlayerGlue?.seekProvider = StoryboardSeekDataProvider(mTranslation!!, requireContext())
-                        prepareMediaForPlaying(stream.url, mTranslation?.subtitles?.get(selectedSubtitle)?.url, true)
+                        val subtitleUrl = if (selectedSubtitle >= 0) mTranslation?.subtitles?.getOrNull(selectedSubtitle)?.url else null
+                        prepareMediaForPlaying(stream.url, subtitleUrl, true)
                         mPlayerGlue?.play()
                         break
                     }
@@ -328,7 +333,8 @@ class PlayerFragment : VideoSupportFragment() {
 
         if (subtitleUri != null && subtitleUri.isNotEmpty()) {
             // create subtitle text format
-            val textFormat = Format.Builder().setSampleMimeType(MimeTypes.TEXT_VTT).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
+            val mimeType = if (subtitleUri.contains(".vtt")) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP
+            val textFormat = Format.Builder().setSampleMimeType(mimeType).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
 
             // create the subtitle source
             val subtitleSource = SingleSampleMediaSource
