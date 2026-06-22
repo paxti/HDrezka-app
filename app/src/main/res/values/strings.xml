@@ -8,6 +8,10 @@
     <string name="film_type">Тип: %1$s</string>
     <string name="plot">Сюжет</string>
     <string name="cast">Актеры</string>
+    <string name="home_tab">Главная</string>
+    <string name="home_row_new">Новинки</string>
+    <string name="home_row_history">История</string>
+    <string name="home_row_bookmarks">Закладки</string>
     <string name="newest">Новинки</string>
     <string name="search_for_movie">Поиск</string>
     <string name="categories">Категории</string>

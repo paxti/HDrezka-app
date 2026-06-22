@@ -8,4 +8,33 @@
     <color name="unselected_title">#959696</color>
     <color name="unselected_subtitle">#6a6a6a</color>
     <color name="unselected_btn_color">#303030</color>
+
+    <!-- Ember TV — Color System (mirrors ember/tokens/colors.css) -->
+    <color name="ember_ink_1000">#050506</color>
+    <color name="ember_ink_950">#08090B</color>
+    <color name="ember_ink_900">#0D0D10</color>
+    <color name="ember_ink_850">#131318</color>
+    <color name="ember_ink_800">#1A1B21</color>
+    <color name="ember_ink_700">#232530</color>
+    <color name="ember_ink_600">#2E3040</color>
+
+    <color name="ember_text_hi">#F6F7F8</color>
+    <color name="ember_text_mid">#B9BDC8</color>
+    <color name="ember_text_lo">#7F8593</color>
+
+    <color name="ember_accent">#F0453E</color>
+    <color name="ember_accent_hover">#FF6155</color>
+    <color name="ember_glow">#66F0453E</color>
+    <color name="ember_glow_soft">#29F0453E</color>
+
+    <color name="ember_genre_movie">#2BB7C4</color>
+    <color name="ember_genre_series">#FF6B6E</color>
+    <color name="ember_genre_anime">#B388FF</color>
+    <color name="ember_genre_show">#D6BB31</color>
+    <color name="ember_genre_cartoon">#3FB95A</color>
+
+    <color name="ember_rating">#FFC53D</color>
+
+    <color name="ember_badge_bg">#A6080A0B</color>
+    <color name="ember_play_circle">#8C080A0B</color>
 </resources>

@@ -29,7 +29,7 @@ class NavigationMenu : Fragment() {
     private lateinit var fragmentChangeListener: FragmentChangeListener
     private lateinit var navigationStateListener: NavigationStateListener
     private lateinit var currentView: View
-    private var lastSelectedMenu: String? = NavigationMenuTabs.nav_menu_newest
+    private var lastSelectedMenu: String? = NavigationMenuTabs.nav_menu_home
     private var _context: Context? = null
     private val buttons = ArrayList<DrawerButton>()
 
@@ -56,7 +56,8 @@ class NavigationMenu : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         currentView = inflater.inflate(R.layout.fragment_nav_menu, container, false) as View
 
-        buttons.add(DrawerButton(currentView.findViewById(R.id.newest_IB), currentView.findViewById(R.id.newest_TV), NavigationMenuTabs.nav_menu_newest, R.drawable.ic_baseline_movie_24_sel, R.drawable.ic_baseline_movie_24, 0))
+        buttons.add(DrawerButton(currentView.findViewById(R.id.home_IB), currentView.findViewById(R.id.home_TV), NavigationMenuTabs.nav_menu_home, R.drawable.ic_baseline_home_24_sel, R.drawable.ic_baseline_home_24, 0))
+        buttons.add(DrawerButton(currentView.findViewById(R.id.newest_IB), currentView.findViewById(R.id.newest_TV), NavigationMenuTabs.nav_menu_newest, R.drawable.ic_baseline_movie_24_sel, R.drawable.ic_baseline_movie_24, 5))
         buttons.add(DrawerButton(currentView.findViewById(R.id.categories_IB), currentView.findViewById(R.id.categories_TV), NavigationMenuTabs.nav_menu_categories, R.drawable.ic_baseline_categories_24_sel, R.drawable.ic_baseline_categories_24, 1))
         buttons.add(DrawerButton(currentView.findViewById(R.id.search_IB), currentView.findViewById(R.id.search_TV), NavigationMenuTabs.nav_menu_search, R.drawable.ic_baseline_search_24_sel, R.drawable.ic_baseline_search_24, 2))
         buttons.add(DrawerButton(currentView.findViewById(R.id.bookmarks_IB), currentView.findViewById(R.id.bookmarks_TV), NavigationMenuTabs.nav_menu_bookmarks, R.drawable.ic_baseline_bookmarks_24_sel, R.drawable.ic_baseline_bookmarks_24, 3))
