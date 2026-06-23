@@ -80,7 +80,7 @@
                     android:scheme="https" />
 
                 <data
-                    android:host="hdrzk.org"
+                    android:host="hdrezka.ag"
                     android:pathPrefix="/"
                     android:scheme="https" />
             </intent-filter>

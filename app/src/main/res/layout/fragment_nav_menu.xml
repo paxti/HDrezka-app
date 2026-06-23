@@ -13,6 +13,21 @@
         android:padding="15dp">
 
         <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/home_IB"
+            android:layout_width="@dimen/dimens_24dp"
+            android:layout_height="@dimen/dimens_24dp"
+            android:layout_marginTop="@dimen/dimens_30dp"
+            android:background="@color/transparent"
+            android:focusable="true"
+            android:nextFocusLeft="@id/home_IB"
+            android:nextFocusUp="@id/home_IB"
+            android:nextFocusDown="@id/newest_IB"
+            android:tag="@string/home_tab"
+            app:layout_constraintStart_toStartOf="parent"
+            app:srcCompat="@drawable/ic_baseline_home_24"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+        <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/newest_IB"
             android:layout_width="@dimen/dimens_24dp"
             android:layout_height="@dimen/dimens_24dp"
@@ -20,12 +35,12 @@
             android:background="@color/transparent"
             android:focusable="true"
             android:nextFocusLeft="@id/newest_IB"
-            android:nextFocusUp="@id/newest_IB"
+            android:nextFocusUp="@id/home_IB"
             android:nextFocusDown="@id/search_IB"
             android:tag="@string/newest"
             app:layout_constraintStart_toStartOf="parent"
             app:srcCompat="@drawable/ic_baseline_movie_24"
-            app:layout_constraintTop_toTopOf="parent"/>
+            app:layout_constraintTop_toBottomOf="@id/home_IB"/>
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/search_IB"
@@ -105,6 +120,20 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/later_IB"
             app:srcCompat="@drawable/ic_baseline_settings_24" />
+
+        <TextView
+            android:id="@+id/home_TV"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/dimens_17dp"
+            android:fontFamily="monospace"
+            android:text="@string/home_tab"
+            android:textColor="#CECCD5"
+            android:textSize="@dimen/normal_text"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/home_IB"
+            app:layout_constraintStart_toEndOf="@id/home_IB"
+            app:layout_constraintTop_toTopOf="@id/home_IB" />
 
         <TextView
             android:id="@+id/newest_TV"

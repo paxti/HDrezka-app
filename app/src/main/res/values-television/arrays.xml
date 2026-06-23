@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="screens">
+        <item>@string/home_tab</item>
+        <item>@string/categories</item>
+        <item>@string/search_for_movie</item>
+        <item>@string/bookmarks</item>
+        <item>@string/watch_later</item>
+        <item>@string/newest</item>
+    </string-array>
+    <string-array name="screensIds">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+    </string-array>
+</resources>

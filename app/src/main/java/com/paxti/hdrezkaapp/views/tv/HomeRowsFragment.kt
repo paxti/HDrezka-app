@@ -1,0 +1,164 @@
+package com.paxti.hdrezkaapp.views.tv
+
+import android.content.Context
+import android.os.Bundle
+import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.leanback.app.RowsSupportFragment
+import androidx.leanback.widget.ArrayObjectAdapter
+import androidx.leanback.widget.HeaderItem
+import androidx.leanback.widget.ListRow
+import androidx.leanback.widget.OnItemViewClickedListener
+import androidx.leanback.widget.Presenter
+import androidx.leanback.widget.Row
+import androidx.leanback.widget.RowPresenter
+import com.paxti.hdrezkaapp.R
+import com.paxti.hdrezkaapp.interfaces.IConnection
+import com.paxti.hdrezkaapp.interfaces.OnFragmentInteractionListener
+import com.paxti.hdrezkaapp.models.AppDatabase
+import com.paxti.hdrezkaapp.models.NewestFilmsModel
+import com.paxti.hdrezkaapp.objects.Film
+import com.paxti.hdrezkaapp.utils.ExceptionHelper
+import com.paxti.hdrezkaapp.utils.FragmentOpener
+import com.paxti.hdrezkaapp.utils.UrlUtils
+import com.paxti.hdrezkaapp.views.tv.ember.EmberBackdropPresenter
+import com.paxti.hdrezkaapp.views.tv.ember.EmberHeaderPresenter
+import com.paxti.hdrezkaapp.views.tv.ember.EmberListRowPresenter
+import com.paxti.hdrezkaapp.views.tv.ember.EmberPosterPresenter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class HomeRowsFragment : RowsSupportFragment(), OnItemViewClickedListener, IConnection {
+
+    companion object {
+        private const val MAX_ITEMS_PER_ROW = 20
+        private const val ROW_NEW = 0
+        private const val ROW_HISTORY = 1
+        private const val ROW_BOOKMARKS = 2
+    }
+
+    private lateinit var fragmentListener: OnFragmentInteractionListener
+    private lateinit var rowsAdapter: ArrayObjectAdapter
+    private lateinit var newestRowAdapter: ArrayObjectAdapter
+    private lateinit var historyRowAdapter: ArrayObjectAdapter
+    private lateinit var bookmarksRowAdapter: ArrayObjectAdapter
+
+    override fun onAttach(context: Context) {
+        super.onAttach(context)
+        fragmentListener = context as OnFragmentInteractionListener
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setupRows()
+        onItemViewClickedListener = this
+        loadData()
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        view.setBackgroundColor(ContextCompat.getColor(view.context, R.color.ember_ink_900))
+        // RowsSupportFragment's Widget.Leanback.Rows.VerticalGridView style has no
+        // paddingStart (unlike VerticalGridSupportFragment which gets 56dp via
+        // ?attr/browsePaddingStart). Our 180dp Ember cards make 56dp feel excessive,
+        // so apply a tighter leading offset just for breathing room from the drawer.
+        val leadingPx = (24 * view.resources.displayMetrics.density).toInt()
+        view.setPadding(leadingPx, view.paddingTop, view.paddingRight, view.paddingBottom)
+    }
+
+    private fun setupRows() {
+        val listRowPresenter = EmberListRowPresenter().apply {
+            headerPresenter = EmberHeaderPresenter()
+        }
+        rowsAdapter = ArrayObjectAdapter(listRowPresenter)
+
+        newestRowAdapter = ArrayObjectAdapter(EmberPosterPresenter())
+        historyRowAdapter = ArrayObjectAdapter(EmberBackdropPresenter())
+        bookmarksRowAdapter = ArrayObjectAdapter(EmberPosterPresenter())
+
+        rowsAdapter.add(ListRow(HeaderItem(ROW_NEW.toLong(), getString(R.string.home_row_new)), newestRowAdapter))
+        rowsAdapter.add(ListRow(HeaderItem(ROW_HISTORY.toLong(), getString(R.string.home_row_history)), historyRowAdapter))
+        rowsAdapter.add(ListRow(HeaderItem(ROW_BOOKMARKS.toLong(), getString(R.string.home_row_bookmarks)), bookmarksRowAdapter))
+
+        adapter = rowsAdapter
+    }
+
+    private fun loadData() {
+        loadNewest()
+        loadHistory()
+        loadBookmarks()
+    }
+
+    private fun loadNewest() {
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                val films = NewestFilmsModel.getNewFilms("0")
+                val capped = if (films.size > MAX_ITEMS_PER_ROW) ArrayList(films.subList(0, MAX_ITEMS_PER_ROW)) else films
+                withContext(Dispatchers.Main) {
+                    if (isAdded) newestRowAdapter.addAll(0, capped)
+                }
+            } catch (e: Exception) {
+                ExceptionHelper.catchException(e, this@HomeRowsFragment)
+            }
+        }
+    }
+
+    private fun loadHistory() {
+        val ctx = context ?: return
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                val rows = AppDatabase.getDatabase(ctx).watchLaterDAO()?.getAll().orEmpty()
+                val films = rows.take(MAX_ITEMS_PER_ROW).map { entity ->
+                    Film(entity.id.toIntOrNull() ?: 0).apply {
+                        filmLink = UrlUtils.buildFullUrl(entity.filmLInk)
+                        title = entity.name
+                        posterPath = UrlUtils.buildFullPosterUrl(entity.posterPath)
+                        additionalInfo = entity.additionalInfo
+                        lastSeason = entity.lastSeason
+                        lastEpisode = entity.lastEpisode
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    if (isAdded && films.isNotEmpty()) historyRowAdapter.addAll(0, films)
+                }
+            } catch (e: Exception) {
+                ExceptionHelper.catchException(e, this@HomeRowsFragment)
+            }
+        }
+    }
+
+    private fun loadBookmarks() {
+        val ctx = context ?: return
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                val rows = AppDatabase.getDatabase(ctx).bookmarkDAO()?.getAll().orEmpty()
+                val films = rows.take(MAX_ITEMS_PER_ROW).map { entity ->
+                    Film(entity.id.toIntOrNull() ?: 0).apply {
+                        filmLink = UrlUtils.buildFullUrl(entity.filmLInk)
+                        title = entity.name
+                        posterPath = UrlUtils.buildFullPosterUrl(entity.posterPath)
+                        additionalInfo = entity.additionalInfo
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    if (isAdded && films.isNotEmpty()) bookmarksRowAdapter.addAll(0, films)
+                }
+            } catch (e: Exception) {
+                ExceptionHelper.catchException(e, this@HomeRowsFragment)
+            }
+        }
+    }
+
+    override fun onItemClicked(itemViewHolder: Presenter.ViewHolder?, item: Any?, rowViewHolder: RowPresenter.ViewHolder?, row: Row?) {
+        if (item is Film) {
+            FragmentOpener.openWithData(this, fragmentListener, item, "film")
+        }
+    }
+
+    override fun showConnectionError(type: IConnection.ErrorType, errorText: String) {
+        val ctx = context ?: return
+        ExceptionHelper.showToastError(ctx, type, errorText)
+    }
+}
