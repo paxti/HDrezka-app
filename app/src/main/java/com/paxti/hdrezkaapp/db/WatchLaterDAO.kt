@@ -17,7 +17,7 @@ interface WatchLaterDAO {
     fun insertWatchLater(vararg users: WatchLaterEntity)
 
     @Query("DELETE FROM watchLaterEntity WHERE id = :id")
-    fun removeFromWatchLater(vararg id: String)
+    fun removeFromWatchLater(id: String)
 
     @Query("DELETE FROM watchLaterEntity")
     fun clearAll()

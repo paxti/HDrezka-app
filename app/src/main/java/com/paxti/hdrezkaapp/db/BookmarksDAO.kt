@@ -14,10 +14,10 @@ interface BookmarksDAO {
     fun insert(vararg bookmark: BookmarkEntity)
 
     @Query("DELETE FROM bookmarkEntity WHERE id = :id")
-    fun remove(vararg id: String)
+    fun remove(id: String)
 
     @Query("SELECT EXISTS(SELECT * FROM bookmarkEntity WHERE id = :id)")
-    fun isInList(vararg id: String): Boolean
+    fun isInList(id: String): Boolean
 
     @Query("DELETE FROM bookmarkEntity")
     fun clearAll()
