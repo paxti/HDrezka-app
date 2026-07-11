@@ -15,7 +15,8 @@ data class WatchLaterEntity (
     @ColumnInfo(name = "additionalInfo") val additionalInfo: String?,
     @ColumnInfo(name = "posterPath") val posterPath: String,
     @ColumnInfo(name = "lastSeason") val lastSeason: String? = null,
-    @ColumnInfo(name = "lastEpisode") val lastEpisode: String? = null
+    @ColumnInfo(name = "lastEpisode") val lastEpisode: String? = null,
+    @ColumnInfo(name = "lastVoiceId") val lastVoiceId: String? = null
 )
 
 fun WatchLaterEntity.toWatchLater() = WatchLater(
@@ -27,4 +28,5 @@ fun WatchLaterEntity.toWatchLater() = WatchLater(
     additionalInfo = additionalInfo ?: "",
     lastSeason = lastSeason,
     lastEpisode = lastEpisode,
+    lastVoiceId = lastVoiceId,
 ).apply { posterPath = this@toWatchLater.posterPath }

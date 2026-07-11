@@ -516,7 +516,8 @@ class PlayerFragment : VideoSupportFragment() {
                     additionalInfo = film.additionalInfo,
                     posterPath = UrlUtils.getRelativePosterPath(posterPath),
                     lastSeason = season,
-                    lastEpisode = episode
+                    lastEpisode = episode,
+                    lastVoiceId = mTranslation?.id
                 )
                 AppDatabase.getDatabase(ctx).watchLaterDAO()?.insertWatchLater(entity)
             } catch (e: Exception) {

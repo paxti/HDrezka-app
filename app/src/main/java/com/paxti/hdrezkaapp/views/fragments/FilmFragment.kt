@@ -338,7 +338,8 @@ class FilmFragment : Fragment(), FilmView {
                                film.additionalInfo,
                                relativePosterPath,
                                existing?.lastSeason,
-                               existing?.lastEpisode
+                               existing?.lastEpisode,
+                               existing?.lastVoiceId
                            )
                            db.watchLaterDAO()?.insertWatchLater(filmToSave)
                     }
@@ -379,25 +380,31 @@ class FilmFragment : Fragment(), FilmView {
             val entry = db.watchLaterDAO()?.getById(filmId)
             val season = entry?.lastSeason
             val episode = entry?.lastEpisode
+            val voiceId = entry?.lastVoiceId
             if (season.isNullOrEmpty() || episode.isNullOrEmpty()) return@launch
 
             withContext(Dispatchers.Main) {
                 continueBtn.text = getString(R.string.continue_watching, season, episode)
                 continueBtn.visibility = View.VISIBLE
-                continueBtn.setOnClickListener { continueWatching(season, episode) }
+                continueBtn.setOnClickListener { continueWatching(season, episode, voiceId) }
                 Highlighter.highlightButton(continueBtn, requireContext())
                 continueBtn.requestFocus()
             }
         }
     }
 
-    private fun continueWatching(season: String, episode: String) {
+    private fun continueWatching(season: String, episode: String, voiceId: String?) {
         val translations = filmPresenter.film.translations
         if (translations.isNullOrEmpty()) {
             Toast.makeText(requireContext(), getString(R.string.error_empty), Toast.LENGTH_SHORT).show()
             return
         }
-        val translation = translations.firstOrNull { it.id == filmPresenter.film.lastVoiceId } ?: translations[0]
+        // Resume with the translator the user actually watched (persisted in history). Falling
+        // back to translations[0] can pick a voice that doesn't serve this episode — HDrezka
+        // then answers get_stream with a misleading "session expired" and playback fails.
+        val translation = translations.firstOrNull { it.id == voiceId }
+            ?: translations.firstOrNull { it.id == filmPresenter.film.lastVoiceId }
+            ?: translations[0]
         filmPresenter.getAndOpenEpisodeStream(translation, season, episode, false)
     }
 

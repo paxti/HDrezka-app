@@ -4,6 +4,7 @@ import android.util.ArrayMap
 import android.util.Base64
 import android.webkit.CookieManager
 import com.paxti.hdrezkaapp.constants.FilmType
+import com.paxti.hdrezkaapp.models.BaseModel.getChecked
 import com.paxti.hdrezkaapp.objects.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
@@ -84,7 +85,7 @@ object FilmModel {
     }
 
     private fun getMainDataByLink(film: Film): Film {
-        val filmPage: Document = BaseModel.getJsoup(film.filmLink).get()
+        val filmPage: Document = BaseModel.getJsoup(film.filmLink).getChecked()
 
         val type: String? = film.filmLink?.split("/")?.get(3)
         if (type != null) {
@@ -182,7 +183,7 @@ object FilmModel {
     fun getAdditionalData(film: Film): Film {
         val document: Document = BaseModel.getJsoup(film.filmLink)
             .header("Cookie", CookieManager.getInstance().getCookie(SettingsData.provider) + "; allowed_comments=1;")
-            .get()
+            .getChecked()
         film.origTitle = document.select("div.b-post__origtitle").text()
         film.description = document.select("div.b-post__description_text").text()
         film.votesIMDB = document.select("span.imdb i").text()

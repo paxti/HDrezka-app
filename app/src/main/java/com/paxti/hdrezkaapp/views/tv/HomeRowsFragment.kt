@@ -95,6 +95,16 @@ class HomeRowsFragment : RowsSupportFragment(), OnItemViewClickedListener, IConn
         GlobalScope.launch(Dispatchers.IO) {
             try {
                 val films = NewestFilmsModel.getNewFilms("0")
+                // getFilmsFromPage() leaves filmId null and stores the site's raw
+                // absolute data-url (canonical domain), which breaks getMainDataByLink
+                // when that domain is blocked. Normalize to the current provider and
+                // populate filmId so lookups use the domain-independent id path.
+                for (film in films) {
+                    film.filmLink?.let { link ->
+                        if (film.filmId == null) film.filmId = UrlUtils.extractFilmIdFromUrl(link)
+                        film.filmLink = UrlUtils.buildFullUrl(link)
+                    }
+                }
                 val capped = if (films.size > MAX_ITEMS_PER_ROW) ArrayList(films.subList(0, MAX_ITEMS_PER_ROW)) else films
                 withContext(Dispatchers.Main) {
                     if (isAdded) newestRowAdapter.addAll(0, capped)

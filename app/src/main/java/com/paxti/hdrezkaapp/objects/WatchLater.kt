@@ -8,7 +8,8 @@ data class WatchLater(
     val info: String?,
     val additionalInfo: String,
     val lastSeason: String? = null,
-    val lastEpisode: String? = null
+    val lastEpisode: String? = null,
+    val lastVoiceId: String? = null
 ) {
     var posterPath: String? = null
 }
