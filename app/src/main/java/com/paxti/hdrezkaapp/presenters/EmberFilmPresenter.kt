@@ -35,6 +35,13 @@ class EmberFilmPresenter(private val emberView: EmberFilmView, val film: Film) {
     private val episodeMetaCache = mutableMapOf<Int, Map<Int, EpisodeMeta>>()
     private var database: AppDatabase? = null
 
+    // Last-watched episode from local watch history (series only) — drives the hero's
+    // "Continue S<season> E<episode>" chip, same feature the legacy TV FilmFragment had via
+    // initContinueWatching().
+    private var resumeSeason: Int? = null
+    private var resumeEpisode: Int? = null
+    private var resumeVoiceId: String? = null
+
     fun resolve(database: AppDatabase) {
         this.database = database
         GlobalScope.launch {
@@ -87,21 +94,34 @@ class EmberFilmPresenter(private val emberView: EmberFilmView, val film: Film) {
                 val bookmarked = film.filmId?.let { database.bookmarkDAO()?.isInList(it.toString()) } ?: false
                 withContext(Dispatchers.Main) { emberView.setBookmarkState(bookmarked) }
 
+                val history = film.filmId?.let { database.watchLaterDAO()?.getById(it.toString()) }
+
+                if (resolvedHero.isSeries) {
+                    val lastSeason = history?.lastSeason?.toIntOrNull()
+                    val lastEpisode = history?.lastEpisode?.toIntOrNull()
+                    if (lastSeason != null && lastEpisode != null) {
+                        resumeSeason = lastSeason
+                        resumeEpisode = lastEpisode
+                        resumeVoiceId = history.lastVoiceId
+                        // Open the episode grid on the season the user actually left off in.
+                        currentSeason = lastSeason
+                        withContext(Dispatchers.Main) { emberView.setResumeState(lastSeason, lastEpisode) }
+                    }
+                }
+
                 if (resolvedHero.isSeries && (resolvedHero.numberOfSeasons ?: 0) > 0) {
                     val seasonNumbers = (1..resolvedHero.numberOfSeasons!!).toList()
                     withContext(Dispatchers.Main) { emberView.setSeasons(seasonNumbers, currentSeason) }
                 }
 
-                resolveDefaultTranslation(database, translations)
+                resolveDefaultTranslation(translations, history?.lastVoiceId)
             } catch (e: Exception) {
                 catchException(e, emberView)
             }
         }
     }
 
-    private suspend fun resolveDefaultTranslation(database: AppDatabase, translations: ArrayList<Voice>) {
-        val watchHistoryVoiceId = film.filmId?.let { database.watchLaterDAO()?.getById(it.toString())?.lastVoiceId }
-
+    private suspend fun resolveDefaultTranslation(translations: ArrayList<Voice>, watchHistoryVoiceId: String?) {
         val translation = translations.firstOrNull { it.id == watchHistoryVoiceId }
             ?: (if (watchHistoryVoiceId == null && SettingsData.preferOriginalWithSubtitles == true) {
                 translations.firstOrNull { it.id == "238" }
@@ -205,6 +225,57 @@ class EmberFilmPresenter(private val emberView: EmberFilmView, val film: Film) {
                 pickStreamAndDeliver(translation, isDownload, card)
             } catch (e: Exception) {
                 catchException(e, emberView)
+            }
+        }
+    }
+
+    /**
+     * Plays the last-watched episode from local watch history. Resumes with the translator the
+     * user actually watched (persisted in history) — falling back to the currently selected
+     * translation can pick a voice that doesn't serve this episode, which HDrezka answers with a
+     * misleading "session expired" error (same reasoning as the legacy FilmFragment.continueWatching).
+     * No availability check: the episode demonstrably played before in that voice.
+     */
+    fun resumeWatching(isDownload: Boolean = false) {
+        val season = resumeSeason ?: return
+        val episode = resumeEpisode ?: return
+        val filmId = film.filmId ?: return
+        val translation = film.translations?.firstOrNull { it.id == resumeVoiceId }
+            ?: activeTranslation
+            ?: return
+
+        GlobalScope.launch {
+            try {
+                translation.selectedEpisode = Pair(season.toString(), episode.toString())
+                FilmModel.getStreamsByEpisodeId(translation, filmId, season.toString(), episode.toString())
+                pickStreamAndDeliver(translation, isDownload, null)
+            } catch (e: Exception) {
+                catchException(e, emberView)
+            }
+        }
+    }
+
+    /**
+     * Re-reads watch history and refreshes the resume chip — called when the fragment resumes,
+     * so returning from PlayerActivity shows the episode that was just watched.
+     */
+    fun refreshResumeState() {
+        if (hero?.isSeries != true) return
+        val db = database ?: return
+        val filmId = film.filmId ?: return
+        GlobalScope.launch {
+            try {
+                val history = db.watchLaterDAO()?.getById(filmId.toString())
+                val lastSeason = history?.lastSeason?.toIntOrNull()
+                val lastEpisode = history?.lastEpisode?.toIntOrNull()
+                if (lastSeason != null && lastEpisode != null) {
+                    resumeSeason = lastSeason
+                    resumeEpisode = lastEpisode
+                    resumeVoiceId = history.lastVoiceId
+                    withContext(Dispatchers.Main) { emberView.setResumeState(lastSeason, lastEpisode) }
+                }
+            } catch (e: Exception) {
+                // Best-effort refresh; the chip just keeps its previous state.
             }
         }
     }

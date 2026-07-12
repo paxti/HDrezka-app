@@ -75,6 +75,7 @@ class EmberFilmFragment : Fragment(), EmberFilmView {
 
     private lateinit var episodesAdapter: EmberEpisodeAdapter
     private lateinit var episodesLayoutManager: GridLayoutManager
+    private var resumeFocusRequested = false
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -132,6 +133,9 @@ class EmberFilmFragment : Fragment(), EmberFilmView {
         view.findViewById<FrameLayout>(R.id.ember_bookmark_chip).setOnClickListener {
             presenter.toggleBookmark()
         }
+        view.findViewById<FrameLayout>(R.id.ember_resume_chip).setOnClickListener {
+            presenter.resumeWatching()
+        }
         view.findViewById<TextView>(R.id.ember_tab_episodes).setOnClickListener { selectTab(Tab.EPISODES) }
         view.findViewById<TextView>(R.id.ember_tab_details).setOnClickListener { selectTab(Tab.DETAILS) }
 
@@ -140,6 +144,12 @@ class EmberFilmFragment : Fragment(), EmberFilmView {
         gridView.adapter = episodesAdapter
 
         presenter.resolve(AppDatabase.getDatabase(requireContext()))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Coming back from PlayerActivity: history may now point at a newer episode.
+        if (::presenter.isInitialized) presenter.refreshResumeState()
     }
 
     // --- Routing / no-match fallback -----------------------------------------------------
@@ -365,6 +375,20 @@ class EmberFilmFragment : Fragment(), EmberFilmView {
                 Glide.with(this).load(R.drawable.bg_ember_backdrop_gradient).circleCrop().into(avatar)
             }
             castRow.addView(card)
+        }
+    }
+
+    override fun setResumeState(season: Int, episode: Int) {
+        val view = view ?: return
+        val chip = view.findViewById<FrameLayout>(R.id.ember_resume_chip)
+        view.findViewById<TextView>(R.id.ember_resume_chip_text).text =
+            getString(R.string.ember_resume_chip_format, season, episode)
+        chip.visibility = View.VISIBLE
+        // Land initial D-pad focus on "Continue" for a returning viewer (legacy TV screen's
+        // continue-watching button did the same) — but only once, not on onResume refreshes.
+        if (!resumeFocusRequested) {
+            resumeFocusRequested = true
+            chip.requestFocus()
         }
     }
 

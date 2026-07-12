@@ -112,6 +112,31 @@
                         android:layout_marginTop="18dp"
                         android:orientation="horizontal">
 
+                        <!-- "Continue S<n> E<n>" — series with watch history only; bound at runtime. -->
+                        <FrameLayout
+                            android:id="@+id/ember_resume_chip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:background="@drawable/bg_ember_play_circle"
+                            android:foreground="@drawable/ember_card_focus_bg"
+                            android:focusable="true"
+                            android:clickable="true"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:id="@+id/ember_resume_chip_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="18dp"
+                                android:paddingEnd="18dp"
+                                android:paddingTop="10dp"
+                                android:paddingBottom="10dp"
+                                android:textColor="@color/ember_text_hi"
+                                android:textStyle="bold"
+                                android:textSize="13sp" />
+                        </FrameLayout>
+
                         <FrameLayout
                             android:id="@+id/ember_play_button"
                             android:layout_width="wrap_content"

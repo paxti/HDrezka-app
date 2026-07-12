@@ -28,6 +28,9 @@ interface EmberFilmView : IConnection {
     /** Series only. */
     fun setSeasons(seasonNumbers: List<Int>, activeSeason: Int)
 
+    /** Series only: watch history exists — show the "Continue S<season> E<episode>" affordance. */
+    fun setResumeState(season: Int, episode: Int)
+
     fun setEpisodes(cards: List<EmberEpisodeCard>)
 
     fun showUnavailableEpisodeMessage()
