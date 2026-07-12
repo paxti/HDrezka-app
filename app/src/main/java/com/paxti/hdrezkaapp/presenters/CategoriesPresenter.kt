@@ -59,6 +59,7 @@ class CategoriesPresenter(private val categoriesView: CategoriesView, private va
                 }
                 AppliedFilter.GENRES -> appliedFilters[type] = category!!.categories.valueAt(selectedTypePos)[pos].second
                 AppliedFilter.YEARS -> appliedFilters[type] = category!!.years[pos]
+                else -> Unit // this screen only edits TYPE/GENRES/YEARS; other filters are managed elsewhere
             }
         }
     }
