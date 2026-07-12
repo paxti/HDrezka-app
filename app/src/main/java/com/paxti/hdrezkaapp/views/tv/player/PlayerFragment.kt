@@ -517,7 +517,11 @@ class PlayerFragment : VideoSupportFragment() {
                     posterPath = UrlUtils.getRelativePosterPath(posterPath),
                     lastSeason = season,
                     lastEpisode = episode,
-                    lastVoiceId = mTranslation?.id
+                    lastVoiceId = mTranslation?.id,
+                    tmdbId = film.tmdbId,
+                    tmdbIsSeries = film.tmdbIsSeries,
+                    tmdbPosterUrl = film.tmdbPosterUrl,
+                    tmdbBackdropUrl = film.tmdbBackdropUrl
                 )
                 AppDatabase.getDatabase(ctx).watchLaterDAO()?.insertWatchLater(entity)
             } catch (e: Exception) {

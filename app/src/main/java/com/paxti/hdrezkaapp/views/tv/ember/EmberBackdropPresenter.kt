@@ -51,7 +51,7 @@ class EmberBackdropPresenter : Presenter() {
         }
 
         v.setOnFocusChangeListener { view, hasFocus ->
-            val scale = if (hasFocus) 1.05f else 1f
+            val scale = if (hasFocus) 1.06f else 1f
             ObjectAnimator.ofFloat(view, "scaleX", scale).setDuration(140).start()
             ObjectAnimator.ofFloat(view, "scaleY", scale).setDuration(140).start()
         }

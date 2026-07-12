@@ -21,6 +21,7 @@ import com.paxti.hdrezkaapp.objects.Film
 import com.paxti.hdrezkaapp.utils.ExceptionHelper
 import com.paxti.hdrezkaapp.utils.FragmentOpener
 import com.paxti.hdrezkaapp.utils.UrlUtils
+import com.paxti.hdrezkaapp.constants.FilmType
 import com.paxti.hdrezkaapp.views.tv.ember.EmberBackdropPresenter
 import com.paxti.hdrezkaapp.views.tv.ember.EmberHeaderPresenter
 import com.paxti.hdrezkaapp.views.tv.ember.EmberListRowPresenter
@@ -57,6 +58,17 @@ class HomeRowsFragment : RowsSupportFragment(), OnItemViewClickedListener, IConn
         loadData()
     }
 
+    // FragmentOpener navigates via NEXT_FRAGMENT_HIDE, so returning here shows this (hidden)
+    // fragment without recreating it. Reload the local-DB rows so a bookmark/watch added on a
+    // detail screen appears immediately instead of only after switching tabs.
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && ::historyRowAdapter.isInitialized) {
+            loadHistory()
+            loadBookmarks()
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.setBackgroundColor(ContextCompat.getColor(view.context, R.color.ember_ink_900))
@@ -75,6 +87,8 @@ class HomeRowsFragment : RowsSupportFragment(), OnItemViewClickedListener, IConn
         rowsAdapter = ArrayObjectAdapter(listRowPresenter)
 
         newestRowAdapter = ArrayObjectAdapter(EmberPosterPresenter())
+        // Uniform 16:9 landscape cards: TMDB backdrop for both movies and series so the whole
+        // "continue watching" row is visually consistent (TMDB has backdrops for movies too).
         historyRowAdapter = ArrayObjectAdapter(EmberBackdropPresenter())
         bookmarksRowAdapter = ArrayObjectAdapter(EmberPosterPresenter())
 
@@ -124,14 +138,32 @@ class HomeRowsFragment : RowsSupportFragment(), OnItemViewClickedListener, IConn
                     Film(entity.id.toIntOrNull() ?: 0).apply {
                         filmLink = UrlUtils.buildFullUrl(entity.filmLInk)
                         title = entity.name
-                        posterPath = UrlUtils.buildFullPosterUrl(entity.posterPath)
                         additionalInfo = entity.additionalInfo
                         lastSeason = entity.lastSeason
                         lastEpisode = entity.lastEpisode
+                        // Prefer TMDB artwork (Ember-watched rows). Series → backdrop (landscape,
+                        // rendered by the backdrop card); movies → poster. Fall back to HDrezka's
+                        // portrait poster for legacy/mobile rows with no TMDB data.
+                        tmdbId = entity.tmdbId
+                        tmdbIsSeries = entity.tmdbIsSeries
+                        tmdbPosterUrl = entity.tmdbPosterUrl
+                        tmdbBackdropUrl = entity.tmdbBackdropUrl
+                        constFilmType = if (entity.tmdbIsSeries == true) FilmType.SERIES else FilmType.FILM
+                        // Prefer the TMDB 16:9 backdrop (movies and series alike) for a uniform
+                        // landscape row; fall back to TMDB poster, then HDrezka's poster for legacy
+                        // rows that predate TMDB enrichment.
+                        posterPath = when {
+                            !entity.tmdbBackdropUrl.isNullOrBlank() -> entity.tmdbBackdropUrl
+                            !entity.tmdbPosterUrl.isNullOrBlank() -> entity.tmdbPosterUrl
+                            else -> UrlUtils.buildFullPosterUrl(entity.posterPath)
+                        }
                     }
                 }
                 withContext(Dispatchers.Main) {
-                    if (isAdded && films.isNotEmpty()) historyRowAdapter.addAll(0, films)
+                    if (isAdded) {
+                        historyRowAdapter.clear()
+                        if (films.isNotEmpty()) historyRowAdapter.addAll(0, films)
+                    }
                 }
             } catch (e: Exception) {
                 ExceptionHelper.catchException(e, this@HomeRowsFragment)
@@ -153,7 +185,10 @@ class HomeRowsFragment : RowsSupportFragment(), OnItemViewClickedListener, IConn
                     }
                 }
                 withContext(Dispatchers.Main) {
-                    if (isAdded && films.isNotEmpty()) bookmarksRowAdapter.addAll(0, films)
+                    if (isAdded) {
+                        bookmarksRowAdapter.clear()
+                        if (films.isNotEmpty()) bookmarksRowAdapter.addAll(0, films)
+                    }
                 }
             } catch (e: Exception) {
                 ExceptionHelper.catchException(e, this@HomeRowsFragment)

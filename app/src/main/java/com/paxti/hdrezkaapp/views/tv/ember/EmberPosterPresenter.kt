@@ -76,8 +76,9 @@ class EmberPosterPresenter : Presenter() {
         }
 
         val card = v.findViewById<View>(R.id.ember_poster_card)
-        v.setOnFocusChangeListener { _, hasFocus ->
-            animateFocus(card, hasFocus, 1.06f)
+        v.setOnFocusChangeListener { view, hasFocus ->
+            animateFocus(view, hasFocus, 1.06f)
+            card.isPressed = hasFocus // Force the foreground drawable state
         }
     }
 

@@ -30,6 +30,7 @@ object SettingsData {
     var isCheckNewVersion: Boolean? = null
     var defaultSort: Int? = null
     var isSelectSubtitle: Boolean? = null
+    var preferOriginalWithSubtitles: Boolean? = null
     var mobileUserAgent: String? = null
     var isControlsOverlayAutoHide: Boolean? = null
     var isInitHint: Boolean? = null
@@ -75,6 +76,7 @@ object SettingsData {
         provider = prefs?.getString("ownProvider", context.getString(R.string.default_provider))
         defaultSort = prefs?.getString("defaultSort", "0")?.toInt()
         isSelectSubtitle = prefs?.getBoolean("isSelectSubtitles", true)
+        preferOriginalWithSubtitles = prefs?.getBoolean("preferOriginalWithSubtitles", true)
         isInitHint = prefs?.getBoolean("initHint", false)
         prefs?.getString("userAgent", context.getString(R.string.default_useragent))?.let { updateUserAgent(it) }
 

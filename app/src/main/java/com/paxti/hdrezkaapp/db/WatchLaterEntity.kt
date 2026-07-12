@@ -16,7 +16,13 @@ data class WatchLaterEntity (
     @ColumnInfo(name = "posterPath") val posterPath: String,
     @ColumnInfo(name = "lastSeason") val lastSeason: String? = null,
     @ColumnInfo(name = "lastEpisode") val lastEpisode: String? = null,
-    @ColumnInfo(name = "lastVoiceId") val lastVoiceId: String? = null
+    @ColumnInfo(name = "lastVoiceId") val lastVoiceId: String? = null,
+    // TMDB enrichment (Ember flow only; null for legacy/mobile-written rows). Powers the TV home
+    // "История" row artwork: backdrop for series, poster for movies.
+    @ColumnInfo(name = "tmdbId") val tmdbId: Int? = null,
+    @ColumnInfo(name = "tmdbIsSeries") val tmdbIsSeries: Boolean? = null,
+    @ColumnInfo(name = "tmdbPosterUrl") val tmdbPosterUrl: String? = null,
+    @ColumnInfo(name = "tmdbBackdropUrl") val tmdbBackdropUrl: String? = null
 )
 
 fun WatchLaterEntity.toWatchLater() = WatchLater(

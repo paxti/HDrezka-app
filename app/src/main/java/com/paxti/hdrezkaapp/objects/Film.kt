@@ -24,6 +24,7 @@ open class Film : Serializable {
     var fullSizePosterPath: String? = null
     var countries: ArrayList<String>? = null
     var ratingIMDB: String? = null
+    var imdbId: String? = null
     var ratingKP: String? = null
     var ratingWA: String? = null
     var ratingHR: String? = null
@@ -56,4 +57,12 @@ open class Film : Serializable {
     var autoswitch: String? = null
     var youtubeLink: String? = null
     var constFilmType: FilmType? = null
+
+    // TMDB enrichment resolved by the Ember TV detail screen. Rides along on the serialized Film
+    // (e.g. into PlayerActivity) so the watch-history writer can persist it, letting the TV home
+    // "История" row render TMDB artwork (backdrop for series, poster for movies) without re-lookup.
+    var tmdbId: Int? = null
+    var tmdbIsSeries: Boolean? = null
+    var tmdbPosterUrl: String? = null
+    var tmdbBackdropUrl: String? = null
 }

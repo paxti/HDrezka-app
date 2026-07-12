@@ -5,6 +5,8 @@ import com.paxti.hdrezkaapp.interfaces.IConnection
 import com.paxti.hdrezkaapp.models.*
 import com.paxti.hdrezkaapp.objects.*
 import com.paxti.hdrezkaapp.utils.ExceptionHelper.catchException
+import com.paxti.hdrezkaapp.utils.StreamPick
+import com.paxti.hdrezkaapp.utils.StreamSelector
 import com.paxti.hdrezkaapp.views.viewsInterface.FilmView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -238,23 +240,9 @@ class FilmPresenter(private val filmView: FilmView, val film: Film) {
                 withContext(Dispatchers.Main) {
                     if (translation.streams?.size ?: 0 > 0) {
                         film.title?.let {
-                            if (SettingsData.isMaxQuality == true) {
-                                filmView.openStream(translation.streams!![translation.streams!!.size - 1], it, additionalTitle.toString(), isDownload, translation)
-                            } else if (SettingsData.defaultQuality != null) {
-                                var isDefaultQualityFound = false
-
-                                for (stream in translation.streams!!) {
-                                    if (stream.quality == SettingsData.defaultQuality) {
-                                        filmView.openStream(stream, it, additionalTitle.toString(), isDownload, translation)
-                                        isDefaultQualityFound = true
-                                    }
-                                }
-
-                                if (!isDefaultQualityFound) {
-                                    filmView.openStream(translation.streams!![translation.streams!!.size - 1], it, additionalTitle.toString(), isDownload, translation)
-                                }
-                            } else {
-                                filmView.showStreams(translation.streams!!, it, additionalTitle.toString(), isDownload, translation)
+                            when (val pick = StreamSelector.pick(translation.streams!!)) {
+                                is StreamPick.Auto -> filmView.openStream(pick.stream, it, additionalTitle.toString(), isDownload, translation)
+                                is StreamPick.Manual -> filmView.showStreams(pick.streams, it, additionalTitle.toString(), isDownload, translation)
                             }
                         }
                     } else {

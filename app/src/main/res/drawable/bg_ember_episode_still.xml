@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded 16:9 still placeholder for the Ember episode-grid card. The card clips its ImageView
+     to this shape's outline (clipToOutline), so this doubles as the gradient fallback shown before
+     Glide loads the TMDB still. Corner radius matches the design's radius-md token. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="10dp" />
+    <gradient
+        android:angle="315"
+        android:startColor="#2A3A4F"
+        android:endColor="#121318" />
+</shape>

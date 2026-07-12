@@ -2,6 +2,7 @@ package com.paxti.hdrezkaapp.models
 
 import android.util.ArrayMap
 import android.util.Base64
+import android.util.Log
 import android.webkit.CookieManager
 import com.paxti.hdrezkaapp.constants.FilmType
 import com.paxti.hdrezkaapp.models.BaseModel.getChecked
@@ -14,6 +15,7 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.safety.Whitelist
 import org.jsoup.select.Elements
+import java.net.URLDecoder
 
 
 object FilmModel {
@@ -30,6 +32,8 @@ object FilmModel {
     private const val GET_STREAM_POST = "/ajax/get_cdn_series"
     private const val SEND_WATCH = "/ajax/send_save"
     private const val GET_TRAILER_VIDEO = "/engine/ajax/gettrailervideo.php"
+
+    private const val TAG = "FilmModel"
 
     const val AWAITING_TEXT = "В ожидании"
 
@@ -180,6 +184,20 @@ object FilmModel {
         }
     }
 
+    /** IMDB id is obfuscated on the page as a base64-encoded "/help/{b64}/" link. Best-effort. */
+    private fun parseImdbId(document: Document): String? {
+        return try {
+            val href = document.select("span.b-post__info_rates.imdb a").attr("href")
+            val b64 = href.removePrefix("/help/").trim('/')
+            if (b64.isEmpty()) return null
+            val decoded = URLDecoder.decode(String(Base64.decode(b64, Base64.DEFAULT)), "UTF-8")
+            Regex("tt\\d+").find(decoded)?.value
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to parse IMDB id", e)
+            null
+        }
+    }
+
     fun getAdditionalData(film: Film): Film {
         val document: Document = BaseModel.getJsoup(film.filmLink)
             .header("Cookie", CookieManager.getInstance().getCookie(SettingsData.provider) + "; allowed_comments=1;")
@@ -198,6 +216,8 @@ object FilmModel {
         film.ratingHR = hrRatingEl.select("span.num").text()
         film.votesHR = hrRatingEl.select("span.votes span").text()
         film.isHRratingActive = hrRatingEl.select("div.b-post__rating_wrapper").isNullOrEmpty()
+
+        film.imdbId = parseImdbId(document)
 
         val posterElement: Element = document.select(FILM_POSTER)[0]
         film.fullSizePosterPath = posterElement.attr("href")

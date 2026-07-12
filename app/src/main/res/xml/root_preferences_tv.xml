@@ -94,6 +94,13 @@
         <SwitchPreferenceCompat
             android:layout="@layout/custom_switch_preference"
             android:defaultValue="true"
+            app:key="preferOriginalWithSubtitles"
+            app:summary="@string/prefer_original_subs_hint"
+            app:title="@string/prefer_original_subs_title" />
+
+        <SwitchPreferenceCompat
+            android:layout="@layout/custom_switch_preference"
+            android:defaultValue="true"
             app:key="isControlsOverlayAutoHide"
             app:summary="@string/isControlsOverlayAutoHide_hint"
             app:title="@string/isControlsOverlayAutoHide_title" />

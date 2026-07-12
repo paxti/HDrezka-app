@@ -10,6 +10,7 @@ import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.views.fragments.ActorFragment
 import com.paxti.hdrezkaapp.views.fragments.FilmFragment
 import com.paxti.hdrezkaapp.views.tv.NavigationMenu
+import com.paxti.hdrezkaapp.views.tv.ember.EmberFilmFragment
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -29,7 +30,7 @@ object FragmentOpener {
 
         val frag = when (data) {
             is Actor -> ActorFragment()
-            is Film -> FilmFragment()
+            is Film -> if (SettingsData.deviceType == DeviceType.TV) EmberFilmFragment() else FilmFragment()
             else -> Fragment()
         }
 
