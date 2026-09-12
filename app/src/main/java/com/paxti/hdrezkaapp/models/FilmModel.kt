@@ -396,10 +396,14 @@ object FilmModel {
                         endIndex = stringedDoc.indexOf("{\"url\"", startIndex)
                         startObjIndex = endIndex
                     }
-                    var endObjIndex = stringedDoc.indexOf("});")
+                    // Search for the object terminator from the object itself: earlier inline
+                    // scripts on the page also contain "});", and a document-wide search lands
+                    // on one of those, making endObjIndex < startObjIndex -> substring throws
+                    // and the page ends up with no translations at all (nothing plays).
+                    val endObjIndex = stringedDoc.indexOf("});", startObjIndex)
 
                     val subString = stringedDoc.substring(startIndex, endIndex)
-                    val trans = Voice(subString.split(",")[1], parseSeasons(document))
+                    val trans = Voice(subString.split(",")[1].trim(), parseSeasons(document))
                     val jsonObject = JSONObject(stringedDoc.substring(startObjIndex, endObjIndex + 1))
                     trans.streams = parseSteams(jsonObject.getString("streams"))
                     if (jsonObject.has("subtitle")) {
