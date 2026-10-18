@@ -1,18 +1,23 @@
 package com.paxti.hdrezkaapp.views.tv.player
 
 import android.annotation.TargetApi
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import androidx.appcompat.app.AlertDialog
 import androidx.leanback.app.VideoSupportFragment
 import androidx.leanback.app.VideoSupportFragmentGlueHost
 import androidx.leanback.media.PlaybackGlue
 import com.paxti.hdrezkaapp.R
+import com.paxti.hdrezkaapp.db.ViewingEntity
 import com.paxti.hdrezkaapp.db.WatchLaterEntity
 import com.paxti.hdrezkaapp.models.AppDatabase
 import com.paxti.hdrezkaapp.models.FilmModel
@@ -64,6 +69,15 @@ class PlayerFragment : VideoSupportFragment() {
     private var playbackPositionManager: PlaybackPositionManager? = null
     private var historyTimer: Timer? = null
     private var historyRecorded: Boolean = false
+    private val ratingHandler = Handler(Looper.getMainLooper())
+    private var ratingPromptHandled: Boolean = false
+    private var ratingDialog: AlertDialog? = null
+    private val ratingCheck = object : Runnable {
+        override fun run() {
+            checkRatingPrompt()
+            ratingHandler.postDelayed(this, RATING_CHECK_INTERVAL)
+        }
+    }
 
     /* Data elements */
     private var mFilm: Film? = null
@@ -235,6 +249,8 @@ class PlayerFragment : VideoSupportFragment() {
 
         initAutoSave()
         scheduleHistoryRecording()
+        ratingHandler.removeCallbacks(ratingCheck)
+        ratingHandler.postDelayed(ratingCheck, RATING_CHECK_INTERVAL)
 
         mStream?.let { play(it) }
     }
@@ -249,6 +265,9 @@ class PlayerFragment : VideoSupportFragment() {
             mPlaybackActionListener = null
         }
         cancelHistoryRecording()
+        // Dismissing records the viewing unrated (see showRatingDialog)
+        ratingDialog?.dismiss()
+        ratingHandler.removeCallbacksAndMessages(null)
     }
 
     private fun initAutoSave() {
@@ -325,6 +344,7 @@ class PlayerFragment : VideoSupportFragment() {
                         val subtitleUrl = if (selectedSubtitle >= 0) mTranslation?.subtitles?.getOrNull(selectedSubtitle)?.url else null
                         prepareMediaForPlaying(stream.url, subtitleUrl, true)
                         mPlayerGlue?.play()
+                        ratingPromptHandled = false
                         break
                     }
                 }
@@ -362,6 +382,8 @@ class PlayerFragment : VideoSupportFragment() {
         mPlaylist.next()?.let { play(it) }
         updateWatchLater()
         historyRecorded = false
+        // Re-armed in play(playlistItem) once the new episode is prepared; the old stream is still playing here
+        ratingPromptHandled = true
         scheduleHistoryRecording()
     }
 
@@ -369,6 +391,8 @@ class PlayerFragment : VideoSupportFragment() {
         mPlaylist.previous()?.let { play(it) }
         updateWatchLater()
         historyRecorded = false
+        // Re-armed in play(playlistItem) once the new episode is prepared; the old stream is still playing here
+        ratingPromptHandled = true
         scheduleHistoryRecording()
     }
 
@@ -525,10 +549,102 @@ class PlayerFragment : VideoSupportFragment() {
         }
     }
 
+    // Once per film/episode: when 10 minutes are left, ask for a 1–4 rating and record the viewing
+    private fun checkRatingPrompt() {
+        if (ratingPromptHandled) return
+        val player = mPlayer ?: return
+        val duration = player.duration
+        if (duration == C.TIME_UNSET || duration <= 0) return
+        val position = player.currentPosition
+        if (!shouldPromptRating(position, duration)) return
+
+        val film = mFilm ?: return
+        val filmId = film.filmId ?: return
+        val ctx = context?.applicationContext ?: return
+        // Captured now so a later episode switch can't mislabel the viewing
+        val season = if (isSerial) mTranslation?.selectedEpisode?.first ?: "" else ""
+        val episode = if (isSerial) mTranslation?.selectedEpisode?.second ?: "" else ""
+        ratingPromptHandled = true
+
+        GlobalScope.launch(Dispatchers.IO) {
+            val alreadyRecorded = try {
+                AppDatabase.getDatabase(ctx).viewingsDAO()?.find(filmId, season, episode) != null
+            } catch (e: Exception) {
+                e.printStackTrace()
+                false
+            }
+            if (alreadyRecorded) return@launch
+
+            withContext(Dispatchers.Main) {
+                if (isAdded && mPlayer != null) {
+                    showRatingDialog(film, filmId, season, episode, position, duration)
+                }
+            }
+        }
+    }
+
+    private fun showRatingDialog(film: Film, filmId: Int, season: String, episode: String, position: Long, duration: Long) {
+        val ctx = context ?: return
+        var recorded = false
+        val record = { rating: Int? ->
+            if (!recorded) {
+                recorded = true
+                saveViewing(ctx.applicationContext, film, filmId, season, episode, rating, position, duration)
+            }
+        }
+
+        val name = if (isSerial) getString(R.string.rate_viewing_episode, film.title, season, episode) else film.title ?: ""
+        // Playback keeps going behind the dialog; Back, "skip" and the timeout all record the viewing unrated
+        val dialog = AlertDialog.Builder(ctx, R.style.Theme_AppCompat_Dialog_Alert)
+            .setTitle(getString(R.string.rate_viewing_title, name))
+            .setItems(resources.getStringArray(R.array.rate_viewing_options)) { _, which -> record(which + 1) }
+            .setNegativeButton(R.string.rate_viewing_skip) { _, _ -> record(null) }
+            .setOnDismissListener {
+                record(null)
+                ratingDialog = null
+            }
+            .create()
+        ratingDialog = dialog
+        dialog.show()
+        ratingHandler.postDelayed({ if (dialog.isShowing) dialog.dismiss() }, RATING_DIALOG_TIMEOUT)
+    }
+
+    private fun saveViewing(ctx: Context, film: Film, filmId: Int, season: String, episode: String, rating: Int?, position: Long, duration: Long) {
+        val entity = ViewingEntity(
+            filmId = filmId,
+            filmLink = film.filmLink?.let { UrlUtils.getRelativePathFromUrl(it) },
+            title = film.title,
+            origTitle = film.origTitle,
+            year = film.year,
+            isSeries = isSerial,
+            season = season,
+            episode = episode,
+            rating = rating,
+            watchedAt = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
+            positionMs = position,
+            durationMs = duration
+        )
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                AppDatabase.getDatabase(ctx).viewingsDAO()?.insert(entity)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     companion object {
         const val UPDATE_DELAY = 16
         const val SPEED_START_VALUE = 1.0f
         val SAVE_EVERY_5_MIN = TimeUnit.MINUTES.toMillis(5)
         val RECORD_HISTORY_DELAY = TimeUnit.SECONDS.toMillis(30)
+        val RATING_PROMPT_REMAINING = TimeUnit.MINUTES.toMillis(10)
+        val RATING_CHECK_INTERVAL = TimeUnit.SECONDS.toMillis(15)
+        val RATING_DIALOG_TIMEOUT = TimeUnit.SECONDS.toMillis(30)
+
+        // The half-way guard keeps short episodes (and resuming near the start) from prompting too early
+        fun shouldPromptRating(position: Long, duration: Long): Boolean {
+            return duration - position <= RATING_PROMPT_REMAINING && position >= duration / 2
+        }
     }
 }

@@ -227,6 +227,9 @@
     <string name="useragent_hint">Возможность изменить поле useragent в запросе</string>
     <string name="useragent_title">Поле Useragent</string>
     <string name="fresh">Последние поступления (Новинки)</string>
+    <string name="rate_viewing_title">Как вам «%1$s»?</string>
+    <string name="rate_viewing_episode">%1$s, сезон %2$s, эпизод %3$s</string>
+    <string name="rate_viewing_skip">Пропустить</string>
 </resources>
 
 

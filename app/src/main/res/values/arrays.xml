@@ -135,4 +135,10 @@
         <item>4</item>
         <item>5</item>
     </string-array>
+    <string-array name="rate_viewing_options">
+        <item>1 — Не понравилось</item>
+        <item>2 — Так себе</item>
+        <item>3 — Понравилось</item>
+        <item>4 — Отлично</item>
+    </string-array>
 </resources>
