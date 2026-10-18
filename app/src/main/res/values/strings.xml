@@ -229,7 +229,9 @@
     <string name="fresh">Последние поступления (Новинки)</string>
     <string name="rate_viewing_title">Как вам «%1$s»?</string>
     <string name="rate_viewing_episode">%1$s, сезон %2$s, эпизод %3$s</string>
-    <string name="rate_viewing_skip">Пропустить</string>
+    <string name="rate_viewing_hint">▲ — оценить</string>
+    <string name="rate_viewing_hint_active">◀ ▶ — выбрать, OK — оценить, ▼ — скрыть</string>
+    <string name="rate_viewing_thanks">Спасибо за оценку!</string>
 </resources>
 
 

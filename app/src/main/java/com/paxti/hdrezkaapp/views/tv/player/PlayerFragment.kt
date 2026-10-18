@@ -12,7 +12,6 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import androidx.appcompat.app.AlertDialog
 import androidx.leanback.app.VideoSupportFragment
 import androidx.leanback.app.VideoSupportFragmentGlueHost
 import androidx.leanback.media.PlaybackGlue
@@ -71,7 +70,7 @@ class PlayerFragment : VideoSupportFragment() {
     private var historyRecorded: Boolean = false
     private val ratingHandler = Handler(Looper.getMainLooper())
     private var ratingPromptHandled: Boolean = false
-    private var ratingDialog: AlertDialog? = null
+    private var ratingPrompt: RatingPromptOverlay? = null
     private val ratingCheck = object : Runnable {
         override fun run() {
             checkRatingPrompt()
@@ -216,6 +215,10 @@ class PlayerFragment : VideoSupportFragment() {
             textComponent.addTextOutput(mSubtitles!!)
         }
 
+        if (ratingPrompt == null) {
+            ratingPrompt = view?.findViewById<View>(R.id.rating_prompt)?.let { RatingPromptOverlay(it) }
+        }
+
         if (mPlaybackActionListener == null) {
             mPlaybackActionListener = PlaybackActionListener(this)
         }
@@ -265,8 +268,8 @@ class PlayerFragment : VideoSupportFragment() {
             mPlaybackActionListener = null
         }
         cancelHistoryRecording()
-        // Dismissing records the viewing unrated (see showRatingDialog)
-        ratingDialog?.dismiss()
+        // Dismissing records the viewing unrated (see showRatingPrompt)
+        ratingPrompt?.dismiss()
         ratingHandler.removeCallbacksAndMessages(null)
     }
 
@@ -475,8 +478,10 @@ class PlayerFragment : VideoSupportFragment() {
         }
     }
 
-    fun onDispatchKeyEvent(event: KeyEvent?) {
-        // NOP
+    // Returns true when the rating card consumed the key
+    fun onDispatchKeyEvent(event: KeyEvent?): Boolean {
+        if (event == null) return false
+        return ratingPrompt?.handleKey(event, isControlsOverlayVisible) == true
     }
 
     fun onDispatchTouchEvent(event: MotionEvent) {
@@ -549,7 +554,7 @@ class PlayerFragment : VideoSupportFragment() {
         }
     }
 
-    // Once per film/episode: when 10 minutes are left, ask for a 1–4 rating and record the viewing
+    // Once per film/episode: when 10 minutes are left, show the non-blocking 1–4 rating card and record the viewing
     private fun checkRatingPrompt() {
         if (ratingPromptHandled) return
         val player = mPlayer ?: return
@@ -577,36 +582,20 @@ class PlayerFragment : VideoSupportFragment() {
 
             withContext(Dispatchers.Main) {
                 if (isAdded && mPlayer != null) {
-                    showRatingDialog(film, filmId, season, episode, position, duration)
+                    showRatingPrompt(film, filmId, season, episode, position, duration)
                 }
             }
         }
     }
 
-    private fun showRatingDialog(film: Film, filmId: Int, season: String, episode: String, position: Long, duration: Long) {
-        val ctx = context ?: return
-        var recorded = false
-        val record = { rating: Int? ->
-            if (!recorded) {
-                recorded = true
-                saveViewing(ctx.applicationContext, film, filmId, season, episode, rating, position, duration)
-            }
-        }
-
+    private fun showRatingPrompt(film: Film, filmId: Int, season: String, episode: String, position: Long, duration: Long) {
+        val prompt = ratingPrompt ?: return
+        val ctx = context?.applicationContext ?: return
         val name = if (isSerial) getString(R.string.rate_viewing_episode, film.title, season, episode) else film.title ?: ""
-        // Playback keeps going behind the dialog; Back, "skip" and the timeout all record the viewing unrated
-        val dialog = AlertDialog.Builder(ctx, R.style.Theme_AppCompat_Dialog_Alert)
-            .setTitle(getString(R.string.rate_viewing_title, name))
-            .setItems(resources.getStringArray(R.array.rate_viewing_options)) { _, which -> record(which + 1) }
-            .setNegativeButton(R.string.rate_viewing_skip) { _, _ -> record(null) }
-            .setOnDismissListener {
-                record(null)
-                ratingDialog = null
-            }
-            .create()
-        ratingDialog = dialog
-        dialog.show()
-        ratingHandler.postDelayed({ if (dialog.isShowing) dialog.dismiss() }, RATING_DIALOG_TIMEOUT)
+        // Playback keeps going; a timeout or dismissal records the viewing unrated
+        prompt.show(getString(R.string.rate_viewing_title, name)) { rating ->
+            saveViewing(ctx, film, filmId, season, episode, rating, position, duration)
+        }
     }
 
     private fun saveViewing(ctx: Context, film: Film, filmId: Int, season: String, episode: String, rating: Int?, position: Long, duration: Long) {
@@ -640,7 +629,6 @@ class PlayerFragment : VideoSupportFragment() {
         val RECORD_HISTORY_DELAY = TimeUnit.SECONDS.toMillis(30)
         val RATING_PROMPT_REMAINING = TimeUnit.MINUTES.toMillis(10)
         val RATING_CHECK_INTERVAL = TimeUnit.SECONDS.toMillis(15)
-        val RATING_DIALOG_TIMEOUT = TimeUnit.SECONDS.toMillis(30)
 
         // The half-way guard keeps short episodes (and resuming near the start) from prompting too early
         fun shouldPromptRating(position: Long, duration: Long): Boolean {
